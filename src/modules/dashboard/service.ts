@@ -1,71 +1,106 @@
-import { getOrderStats } from "@/modules/orders";
-import type { DashboardData } from "./types";
+/**
+ * Dashboard KPI definitions:
+ * - totalOrders = stats.total
+ * - delivered   = byStatus.DELIVERED + byStatus.PAID
+ * - returned    = byStatus.RETURNED
+ * - codAmount   = stats.codAmount
+ * - unmatched   = unmatched settlement rows from settlements uploaded in the window
+ */
 
-function formatShortDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Karachi",
-    day: "2-digit",
-    month: "short",
-  }).format(date);
+import { getOrdersPerDay, getOrderStats } from "@/modules/orders";
+import { getUnmatchedCount } from "@/modules/reconciliation";
+import { resolveRange } from "./range";
+import { changePct } from "./trend";
+import type { CardStat, DashboardData, RangeKey } from "./types";
+
+const STATUS_BREAKDOWN_ORDER = [
+  "PENDING",
+  "SHIPPED",
+  "DELIVERED",
+  "PAID",
+  "RETURNED",
+] as const;
+
+const pkHourFormatter = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Karachi",
+});
+
+function makeCardStat(value: number, previous: number): CardStat {
+  return {
+    value,
+    previous,
+    changePct: changePct(value, previous),
+  };
 }
 
-function formatRangeDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Karachi",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
-}
+export async function getDashboardStats(
+  userId: string,
+  options: { range: RangeKey; now?: Date }
+): Promise<DashboardData> {
+  const { range, now = new Date() } = options;
+  const { days, from, to, prevFrom, prevTo } = resolveRange(range, now);
 
-export async function getDashboardStats(userId: string): Promise<DashboardData> {
-  const stats = await getOrderStats(userId);
-  const now = new Date();
-  const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+  const [
+    currentOrders,
+    previousOrders,
+    perDay,
+    currentUnmatched,
+    previousUnmatched,
+  ] = await Promise.all([
+    getOrderStats(userId, from, to),
+    getOrderStats(userId, prevFrom, prevTo),
+    getOrdersPerDay(userId, from, days),
+    getUnmatchedCount(userId, from, to),
+    getUnmatchedCount(userId, prevFrom, prevTo),
+  ]);
+
+  const currentDelivered =
+    currentOrders.byStatus.DELIVERED + currentOrders.byStatus.PAID;
+  const previousDelivered =
+    previousOrders.byStatus.DELIVERED + previousOrders.byStatus.PAID;
 
   return {
-    dateRangeLabel: `${formatRangeDate(weekAgo)} – ${formatRangeDate(now)}`,
-    periodLabel: "Last 7 days",
-    stats: [
-      {
-        id: "totalOrders",
-        label: "Total Orders",
-        value: stats.totalOrders.toLocaleString("en-PK"),
-        tone: "accent",
-      },
-      {
-        id: "delivered",
-        label: "Delivered",
-        value: stats.deliveredOrders.toLocaleString("en-PK"),
-        tone: "primary",
-      },
-      {
-        id: "returned",
-        label: "Returned",
-        value: stats.returnedOrders.toLocaleString("en-PK"),
-        tone: "danger",
-      },
-      {
-        id: "codAmount",
-        label: "COD Amount",
-        value: `PKR ${stats.codAmountPkr.toLocaleString("en-PK")}`,
-        tone: "primary",
-      },
-      {
-        id: "unmatchedPayments",
-        label: "Unmatched Payments",
-        value: "0",
-        tone: "accent",
-      },
-    ],
-    overview: stats.last7Days,
-    recentOrders: stats.recentOrders.map((order) => ({
-      id: order.id,
-      orderNo: `#ORD-${order.orderNo}`,
-      customerName: order.customer.name,
-      status: order.status,
-      amountPkr: order.totalAmount,
-      dateLabel: formatShortDate(order.createdAt),
+    range,
+    days,
+    from: from.toISOString(),
+    to: to.toISOString(),
+    cards: {
+      totalOrders: makeCardStat(currentOrders.total, previousOrders.total),
+      delivered: makeCardStat(currentDelivered, previousDelivered),
+      returned: makeCardStat(
+        currentOrders.byStatus.RETURNED,
+        previousOrders.byStatus.RETURNED
+      ),
+      codAmount: makeCardStat(
+        currentOrders.codAmount,
+        previousOrders.codAmount
+      ),
+      unmatched: makeCardStat(currentUnmatched, previousUnmatched),
+    },
+    statusBreakdown: STATUS_BREAKDOWN_ORDER.map((status) => ({
+      status,
+      count: currentOrders.byStatus[status],
+    })),
+    perDay: perDay.map((entry) => ({
+      day: entry.day,
+      orders: entry.orders,
+      returned: entry.returned,
     })),
   };
+}
+
+export function greetingFor(now: Date = new Date()): string {
+  const hour = Number.parseInt(pkHourFormatter.format(now), 10);
+  if (hour >= 5 && hour <= 11) {
+    return "Good morning";
+  }
+  if (hour >= 12 && hour <= 16) {
+    return "Good afternoon";
+  }
+  if (hour >= 17 && hour <= 21) {
+    return "Good evening";
+  }
+  return "Hello";
 }

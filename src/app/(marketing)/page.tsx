@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/modules/auth";
 import { HeroSection } from "@/shared/components/marketing/HeroSection";
 import { LandingAnimatedSections } from "@/shared/components/marketing/LandingAnimatedSections";
 import {
@@ -6,7 +8,12 @@ import {
   PREVIEW_ORDERS,
 } from "@/shared/content/marketing";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const user = await getCurrentUser();
+  if (user) {
+    redirect("/dashboard");
+  }
+
   return (
     <>
       <HeroSection />

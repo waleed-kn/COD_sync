@@ -9,7 +9,12 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:integration": "vitest run tests/integration",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx --env-file=.env prisma/seed.ts",
+    "check:dashboard": "tsx --env-file=.env scripts/check-dashboard.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "repository": {
     "type": "git",
@@ -48,6 +53,7 @@
     "eslint-config-next": "^16.5.1",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

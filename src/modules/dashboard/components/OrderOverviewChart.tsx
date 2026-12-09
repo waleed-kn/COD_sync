@@ -11,32 +11,35 @@ import {
   YAxis,
 } from "recharts";
 import { Card } from "@/shared/components/ui";
-import type { OrderOverviewPoint } from "../types";
+import type { OrderOverviewPoint } from "./ui-types";
 
 export interface OrderOverviewChartProps {
   data: OrderOverviewPoint[];
+  days: number;
   periodLabel: string;
 }
 
 interface CustomTooltipProps {
   active?: boolean;
-  label?: string;
   payload?: Array<{
     name?: string;
     value?: number;
     dataKey?: string;
+    payload?: OrderOverviewPoint;
   }>;
 }
 
-function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
+function ChartTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
+
+  const fullDate = payload[0]?.payload?.fullDate ?? "";
 
   return (
     <div className="rounded-control border border-border bg-surface px-3 py-2 shadow-card">
-      <p className="mb-1.5 text-xs font-medium text-text">{label}</p>
+      <p className="mb-1.5 text-xs font-medium text-text">{fullDate}</p>
       <div className="space-y-1">
         {payload.map((entry) => {
-          const isDelivered = entry.dataKey === "delivered";
+          const isOrders = entry.dataKey === "orders";
           return (
             <div
               key={entry.dataKey}
@@ -45,13 +48,13 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
               <span className="flex items-center gap-1.5 text-text-muted">
                 <span
                   className={
-                    isDelivered
-                      ? "h-2 w-2 rounded-full bg-primary"
+                    isOrders
+                      ? "h-2 w-2 rounded-full bg-sage"
                       : "h-2 w-2 rounded-full bg-accent"
                   }
                   aria-hidden="true"
                 />
-                {isDelivered ? "Delivered" : "Returned"}
+                {isOrders ? "Orders" : "Returned"}
               </span>
               <span className="tnum font-medium text-text">{entry.value}</span>
             </div>
@@ -64,28 +67,37 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
 
 export function OrderOverviewChart({
   data,
+  days,
   periodLabel,
 }: OrderOverviewChartProps) {
   const gradientId = React.useId().replace(/:/g, "");
-  const deliveredGradId = `delivered-fill-${gradientId}`;
+  const ordersGradId = `orders-fill-${gradientId}`;
   const returnedGradId = `returned-fill-${gradientId}`;
+
+  const totalOrders = data.reduce((sum, p) => sum + p.orders, 0);
+  const totalReturned = data.reduce((sum, p) => sum + p.returned, 0);
+
+  // For 90 days show roughly every 14 days so ticks never overlap
+  const xAxisInterval = days >= 90 ? 13 : days >= 30 ? 4 : 0;
 
   return (
     <Card className="flex h-full flex-col">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-text">Order Overview</h2>
-          <p className="mt-0.5 text-xs text-text-muted">Orders</p>
+          <p className="mt-0.5 text-xs text-text-muted">
+            Daily orders and returns
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="flex items-center gap-3.5" aria-label="Chart legend">
             <span className="inline-flex items-center gap-1.5 text-text-muted">
               <span
-                className="h-2 w-2 rounded-full bg-primary"
+                className="h-2 w-2 rounded-full bg-sage"
                 aria-hidden="true"
               />
-              Delivered
+              Orders
             </span>
             <span className="inline-flex items-center gap-1.5 text-text-muted">
               <span
@@ -102,15 +114,19 @@ export function OrderOverviewChart({
         </div>
       </div>
 
-      <div className="h-[220px] w-full sm:h-[280px]">
+      <div
+        className="h-[220px] w-full md:h-[280px]"
+        role="img"
+        aria-label={`Order overview for ${periodLabel.toLowerCase()}: ${totalOrders} total orders and ${totalReturned} returned.`}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={data}
             margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
           >
             <defs>
-              <linearGradient id={deliveredGradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--sage)" stopOpacity={0.35} />
+              <linearGradient id={ordersGradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--sage)" stopOpacity={0.38} />
                 <stop offset="100%" stopColor="var(--sage)" stopOpacity={0.02} />
               </linearGradient>
               <linearGradient id={returnedGradId} x1="0" y1="0" x2="0" y2="1">
@@ -126,7 +142,8 @@ export function OrderOverviewChart({
             />
 
             <XAxis
-              dataKey="date"
+              dataKey="label"
+              interval={xAxisInterval}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "var(--text-faint)", fontSize: 11 }}
@@ -138,6 +155,7 @@ export function OrderOverviewChart({
               tickLine={false}
               tick={{ fill: "var(--text-faint)", fontSize: 11 }}
               allowDecimals={false}
+              domain={[0, "auto"]}
             />
 
             <Tooltip
@@ -147,11 +165,11 @@ export function OrderOverviewChart({
 
             <Area
               type="monotone"
-              dataKey="delivered"
-              name="Delivered"
-              stroke="var(--primary)"
+              dataKey="orders"
+              name="Orders"
+              stroke="var(--sage)"
               strokeWidth={2}
-              fill={`url(#${deliveredGradId})`}
+              fill={`url(#${ordersGradId})`}
               activeDot={{
                 r: 4,
                 fill: "var(--primary)",
@@ -177,6 +195,27 @@ export function OrderOverviewChart({
           </AreaChart>
         </ResponsiveContainer>
       </div>
+
+      {/* Screen-reader accessible daily data table */}
+      <table className="sr-only">
+        <caption>Daily orders and returns for {periodLabel}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Orders</th>
+            <th scope="col">Returned</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((point) => (
+            <tr key={point.day}>
+              <td>{point.fullDate}</td>
+              <td>{point.orders}</td>
+              <td>{point.returned}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Card>
   );
 }

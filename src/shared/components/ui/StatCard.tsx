@@ -5,7 +5,8 @@ import { cn } from "@/shared/lib/cn";
 export type StatCardTone = "primary" | "accent" | "danger" | "sand";
 
 export interface StatCardTrend {
-  direction: "up" | "down";
+  direction?: "up" | "down" | "neutral";
+  tone?: "positive" | "negative" | "neutral";
   value: string;
   label?: string;
 }
@@ -67,16 +68,28 @@ export function StatCard({
             <span
               className={cn(
                 "tnum inline-flex items-center gap-0.5 font-medium",
-                trend.direction === "up" ? "text-primary" : "text-danger"
+                (trend.tone ??
+                  (trend.direction === "up"
+                    ? "positive"
+                    : trend.direction === "down"
+                      ? "negative"
+                      : "neutral")) === "positive"
+                  ? "text-primary"
+                  : (trend.tone ??
+                        (trend.direction === "down" ? "negative" : "neutral")) ===
+                      "negative"
+                    ? "text-accent"
+                    : "text-text-muted"
               )}
             >
-              {trend.direction === "up" ? (
+              {trend.direction === "up" && (
                 <ArrowUp
                   className="h-3.5 w-3.5 shrink-0"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-              ) : (
+              )}
+              {trend.direction === "down" && (
                 <ArrowDown
                   className="h-3.5 w-3.5 shrink-0"
                   strokeWidth={1.75}

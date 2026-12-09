@@ -21,7 +21,7 @@ import type {
   ReconciliationResultData,
   ReconciliationRowItem,
   ReconciliationRowStatus,
-} from "../types";
+} from "./ui-types";
 
 export interface ReconcileResultsViewProps {
   result: ReconciliationResultData;

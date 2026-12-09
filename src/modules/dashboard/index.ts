@@ -1,13 +1,8 @@
 import "server-only";
 
-export { getDashboardStats } from "./service";
-export type {
-  DashboardData,
-  DashboardStatId,
-  DashboardStatItem,
-  OrderOverviewPoint,
-  RecentOrderItem,
-} from "./types";
+export { parseRange } from "./range";
+export { getDashboardStats, greetingFor } from "./service";
+export type { CardStat, DashboardData, RangeKey } from "./types";
 
 export {
   DashboardHeader,
@@ -15,5 +10,14 @@ export {
   DashboardStatsGrid,
   DashboardView,
   OrderOverviewChart,
+  OrdersByStatusCard,
   RecentOrdersCard,
 } from "./components";
+export type {
+  DashboardStatId,
+  DashboardStatItem,
+  DashboardViewData,
+  OrderOverviewPoint,
+  RecentOrderItem,
+  StatusBreakdownItem,
+} from "./components/ui-types";

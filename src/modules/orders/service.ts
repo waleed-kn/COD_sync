@@ -7,6 +7,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/shared/lib/errors";
+import { addDays, listPkDayKeys } from "@/shared/lib/pk-date";
 import { normalizeTracking } from "@/shared/lib/tracking";
 import { zodFieldErrors } from "@/shared/lib/zod";
 import {
@@ -16,13 +17,16 @@ import {
   deleteOrder as repoDeleteOrder,
   findByTracking as repoFindByTracking,
   findOrderById,
-  getOrderStats as repoGetOrderStats,
+  findSummariesByIds as repoFindSummariesByIds,
   listByCustomer,
   listOrders as repoListOrders,
   markPaid as repoMarkPaid,
+  ordersPerDay as repoOrdersPerDay,
   setStatus as repoSetStatus,
+  statusAggregates as repoStatusAggregates,
   updateOrder as repoUpdateOrder,
-  type OrderStatsRaw,
+  type OrdersPerDayRow,
+  type OrderSummary,
   type OrderWithCustomer,
   type TrackingOrderMatch,
 } from "./repository";
@@ -317,6 +321,82 @@ export async function markOrdersPaid(
   return repoMarkPaid(userId, uniqueIds);
 }
 
-export async function getOrderStats(userId: string): Promise<OrderStatsRaw> {
-  return repoGetOrderStats(userId);
+export interface OrderStatsResult {
+  total: number;
+  byStatus: Record<OrderStatusValue, number>;
+  codAmount: number;
+}
+
+export type OrdersPerDayPoint = OrdersPerDayRow;
+
+export async function getOrderStats(
+  userId: string,
+  from: Date,
+  to: Date
+): Promise<OrderStatsResult> {
+  const rows = await repoStatusAggregates(userId, from, to);
+
+  const byStatus: Record<OrderStatusValue, number> = {
+    PENDING: 0,
+    SHIPPED: 0,
+    DELIVERED: 0,
+    RETURNED: 0,
+    PAID: 0,
+  };
+
+  let total = 0;
+  let codAmount = 0;
+
+  for (const row of rows) {
+    const status = row.status as OrderStatusValue;
+    if (status in byStatus) {
+      byStatus[status] = row.count;
+    }
+    total += row.count;
+    codAmount += row.totalAmount ?? 0;
+  }
+
+  return {
+    total,
+    byStatus,
+    codAmount,
+  };
+}
+
+export async function getOrdersPerDay(
+  userId: string,
+  from: Date,
+  days: number
+): Promise<OrdersPerDayPoint[]> {
+  if (days <= 0) {
+    return [];
+  }
+
+  const to = addDays(from, days);
+  const rows = await repoOrdersPerDay(userId, from, to);
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+
+  return listPkDayKeys(from, days).map((day) => {
+    const found = byDay.get(day);
+    return {
+      day,
+      orders: found ? found.orders : 0,
+      returned: found ? found.returned : 0,
+    };
+  });
+}
+
+export async function getOrderSummaries(
+  userId: string,
+  ids: string[]
+): Promise<OrderSummary[]> {
+  const uniqueIds = Array.from(
+    new Set(ids.map((id) => id.trim()).filter(Boolean))
+  );
+
+  if (uniqueIds.length === 0) {
+    return [];
+  }
+
+  return repoFindSummariesByIds(userId, uniqueIds);
 }

@@ -1,39 +1,23 @@
-import type { OrderStatus, StatCardTone, StatCardTrend } from "@/shared/components/ui";
+export type RangeKey = "7d" | "30d" | "90d";
 
-export type DashboardStatId =
-  | "totalOrders"
-  | "delivered"
-  | "returned"
-  | "codAmount"
-  | "unmatchedPayments";
+export type CardStat = {
+  value: number;
+  previous: number;
+  changePct: number | null;
+};
 
-export interface DashboardStatItem {
-  id: DashboardStatId;
-  label: string;
-  value: string;
-  tone: StatCardTone;
-  trend?: StatCardTrend;
-}
-
-export interface OrderOverviewPoint {
-  date: string;
-  delivered: number;
-  returned: number;
-}
-
-export interface RecentOrderItem {
-  id: string;
-  orderNo: string;
-  customerName: string;
-  status: OrderStatus;
-  amountPkr: number;
-  dateLabel: string;
-}
-
-export interface DashboardData {
-  dateRangeLabel: string;
-  periodLabel: string;
-  stats: DashboardStatItem[];
-  overview: OrderOverviewPoint[];
-  recentOrders: RecentOrderItem[];
-}
+export type DashboardData = {
+  range: RangeKey;
+  days: number;
+  from: string;
+  to: string;
+  cards: {
+    totalOrders: CardStat;
+    delivered: CardStat;
+    returned: CardStat;
+    codAmount: CardStat;
+    unmatched: CardStat;
+  };
+  statusBreakdown: { status: string; count: number }[];
+  perDay: { day: string; orders: number; returned: number }[];
+};

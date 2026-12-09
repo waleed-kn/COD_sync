@@ -6,7 +6,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { Card } from "@/shared/components/ui";
-import type { RecentReconciliationItem } from "../types";
+import type { RecentReconciliationItem } from "./ui-types";
 
 export interface RecentReconciliationsSectionProps {
   items: RecentReconciliationItem[];
@@ -96,40 +96,42 @@ export function RecentReconciliationsSection({
       <Card padded={false}>
         <ul className="divide-y divide-border/70">
           {items.map((item) => (
-            <li
-              key={item.id}
-              className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary"
-                  aria-hidden="true"
-                >
-                  <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-text">
-                    {item.fileName}
-                  </p>
-                  <p className="tnum text-xs text-text-muted">
-                    {item.dateLabel} · {item.totalRows} rows
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="tnum inline-flex items-center rounded-full bg-status-delivered-bg px-2.5 py-0.5 font-medium text-status-delivered-text">
-                  {item.matchedCount} matched
-                </span>
-                <span className="tnum inline-flex items-center rounded-full bg-status-pending-bg px-2.5 py-0.5 font-medium text-status-pending-text">
-                  {item.unmatchedCount} unmatched
-                </span>
-                {item.mismatchCount > 0 && (
-                  <span className="tnum inline-flex items-center rounded-full bg-status-returned-bg px-2.5 py-0.5 font-medium text-status-returned-text">
-                    {item.mismatchCount} mismatch
+            <li key={item.id}>
+              <Link
+                href={`/reconcile/${item.id}`}
+                className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-bg/55 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary"
+                    aria-hidden="true"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} />
                   </span>
-                )}
-              </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-text">
+                      {item.fileName}
+                    </p>
+                    <p className="tnum text-xs text-text-muted">
+                      {item.dateLabel} · {item.totalRows} rows
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="tnum inline-flex items-center rounded-full bg-status-delivered-bg px-2.5 py-0.5 font-medium text-status-delivered-text">
+                    {item.matchedCount} matched
+                  </span>
+                  <span className="tnum inline-flex items-center rounded-full bg-status-pending-bg px-2.5 py-0.5 font-medium text-status-pending-text">
+                    {item.unmatchedCount} unmatched
+                  </span>
+                  {item.mismatchCount > 0 && (
+                    <span className="tnum inline-flex items-center rounded-full bg-status-returned-bg px-2.5 py-0.5 font-medium text-status-returned-text">
+                      {item.mismatchCount} mismatch
+                    </span>
+                  )}
+                </div>
+              </Link>
             </li>
           ))}
         </ul>

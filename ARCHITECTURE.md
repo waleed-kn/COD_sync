@@ -121,9 +121,9 @@ components/     UI that belongs to this module
 |---|---|---|
 | auth | User | `registerUser`, `verifyCredentials`, `getCurrentUser`, `requireUser` |
 | customers | Customer | `upsertCustomerByPhone`, `upsertManyCustomersByPhone` |
-| orders | Order | `createOrder`, `updateOrder`, `deleteOrder`, `listOrders`, `getOrder`, `changeStatus`, `importOrdersCsv`, `findOrdersByTracking`, `markOrdersPaid`, `getOrderStats`, `getCustomerHistory`, `getReturnCount` |
+| orders | Order | `createOrder`, `updateOrder`, `deleteOrder`, `listOrders`, `getOrder`, `changeStatus`, `importOrdersCsv`, `findOrdersByTracking`, `markOrdersPaid`, `getOrderStats`, `getOrdersPerDay`, `getCustomerHistory`, `getReturnCount` |
 | ai-capture | AiExtraction | `extractOrderFromChat`, `getRemainingQuota` |
-| reconciliation | Settlement, SettlementRow | `processSettlement`, `getSettlementResult`, `listSettlements`, `applyPaid` |
+| reconciliation | Settlement, SettlementRow | `processSettlement`, `getSettlementResult`, `listSettlements`, `applyPaid`, `getUnmatchedCount` |
 | dashboard | none (read-only) | `getDashboardStats` |
 
 ## 8. Standard patterns
@@ -306,7 +306,7 @@ Semantic HTML, labels on all inputs, `aria-label` on icon buttons, visible keybo
 - Composite indexes start with `userId`.
 - Key constraints: `Customer @@unique([userId, phone])`, `Order @@unique([userId, trackingNumber])`, `Order.orderNo @unique @default(autoincrement())`.
 - Deleting a user cascades to everything they own. Deleting an order sets related `SettlementRow.orderId` to null.
-- Timestamps are UTC in the database and shown in Asia/Karachi in the UI.
+- Timestamps are UTC in the database and shown in Asia/Karachi in the UI. Pakistan-day bucketing in SQL uses the double `AT TIME ZONE` conversion (`(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Karachi')::date`) because Prisma stores `DateTime` columns as `timestamp without time zone` in UTC.
 - Raw chat text is **never stored**. `AiExtraction` stores only provider, success, latency and time.
 - Use the pooled Neon URL for the app (`DATABASE_URL`) and the direct URL for migrations (`DIRECT_URL`).
 - Schema changes are managed exclusively with `prisma migrate` (`npx prisma migrate dev` locally, `npx prisma migrate deploy` in production), never `prisma db push`.

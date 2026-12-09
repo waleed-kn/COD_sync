@@ -13,8 +13,8 @@ import {
 import { cn } from "@/shared/lib/cn";
 import {
   SAMPLE_SETTLEMENT_CSV_CONTENT,
-  type ColumnMapping,
-} from "../types";
+  type UiColumnMapping as ColumnMapping,
+} from "./ui-types";
 
 export interface ReconcileUploadAndMapProps {
   step: 1 | 2;
@@ -59,10 +59,15 @@ export function ReconcileUploadAndMap({
     ...headers.map((h) => ({ value: h, label: h })),
   ];
 
+  const sameColumnSelected =
+    Boolean(mapping.trackingColumn) &&
+    mapping.trackingColumn === mapping.amountColumn;
+
   const canStart =
     step === 2 &&
     Boolean(mapping.trackingColumn) &&
     Boolean(mapping.amountColumn) &&
+    !sameColumnSelected &&
     !isProcessing;
 
   const handleDownloadSample = () => {
@@ -116,9 +121,9 @@ export function ReconcileUploadAndMap({
             {file && !fileError && (
               <div className="flex flex-col gap-3 rounded-control border border-primary/20 bg-primary-soft/45 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="tnum text-xs font-medium text-text">
-                  {rowCount.toLocaleString("en-PK")}{" "}
-                  {rowCount === 1 ? "row" : "rows"} detected across{" "}
-                  {headers.length} columns.
+                  {headers.length} {headers.length === 1 ? "column" : "columns"} detected
+                  {" · "}previewing first {rowCount.toLocaleString("en-PK")}{" "}
+                  {rowCount === 1 ? "row" : "rows"}.
                 </p>
 
                 {step === 1 && (
@@ -168,6 +173,11 @@ export function ReconcileUploadAndMap({
                 disabled={step === 1 || headers.length === 0}
                 options={requiredOptions}
                 value={mapping.amountColumn}
+                error={
+                  sameColumnSelected
+                    ? "Choose two different columns for Tracking Number and Settlement Amount."
+                    : undefined
+                }
                 onChange={(e) =>
                   onMappingChange("amountColumn", e.target.value)
                 }

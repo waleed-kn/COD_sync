@@ -6,7 +6,9 @@ export {
   deleteOrder,
   findOrdersByTracking,
   getOrderDetail,
+  getOrdersPerDay,
   getOrderStats,
+  getOrderSummaries,
   importOrdersCsv,
   listOrders,
   markOrdersPaid,
@@ -15,6 +17,8 @@ export {
 export type {
   ImportOrdersResult,
   OrderDetailResult,
+  OrdersPerDayPoint,
+  OrderStatsResult,
   PaginatedOrders,
 } from "./service";
 
@@ -35,7 +39,9 @@ export type {
 
 export type {
   OrderCustomerSummary,
-  OrderStatsRaw,
+  OrdersPerDayRow,
+  OrderStatusAggregateRow,
+  OrderSummary,
   OrderWithCustomer,
   TrackingOrderMatch,
 } from "./repository";

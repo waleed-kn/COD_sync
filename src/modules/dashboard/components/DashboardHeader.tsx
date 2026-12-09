@@ -1,48 +1,60 @@
-import { Calendar } from "lucide-react";
+import Link from "next/link";
+import { cn } from "@/shared/lib/cn";
+import type { RangeKey } from "../types";
 
 export interface DashboardHeaderProps {
-  sellerName: string;
-  dateRangeLabel: string;
+  greeting: string;
+  firstName: string;
+  activeRange: RangeKey;
 }
 
-function getGreetingForKarachi(): string {
-  const hourString = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Karachi",
-    hour: "numeric",
-    hour12: false,
-  }).format(new Date());
-
-  const hour = Number.parseInt(hourString, 10);
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
+const RANGE_OPTIONS: Array<{ key: RangeKey; label: string }> = [
+  { key: "7d", label: "7 days" },
+  { key: "30d", label: "30 days" },
+  { key: "90d", label: "90 days" },
+];
 
 export function DashboardHeader({
-  sellerName,
-  dateRangeLabel,
+  greeting,
+  firstName,
+  activeRange,
 }: DashboardHeaderProps) {
-  const greeting = getGreetingForKarachi();
-
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight text-text">
-          {greeting}, {sellerName}
+          {greeting}, {firstName}
         </h1>
         <p className="mt-1 text-sm text-text-muted">
-          Here&apos;s what&apos;s happening with your store today.
+          Here&apos;s what&apos;s happening with your store.
         </p>
       </div>
 
-      <div className="hidden sm:inline-flex shrink-0 items-center gap-2 rounded-control border border-border bg-surface px-3.5 py-2 text-xs font-medium text-text-muted shadow-card">
-        <Calendar
-          className="h-4 w-4 text-text-faint"
-          strokeWidth={1.5}
-          aria-hidden="true"
-        />
-        <span className="tnum">{dateRangeLabel}</span>
-      </div>
+      <nav
+        aria-label="Date range"
+        className="max-w-full overflow-x-auto pb-0.5 sm:pb-0"
+      >
+        <div className="inline-flex items-center rounded-control border border-border bg-surface p-1 shadow-card">
+          {RANGE_OPTIONS.map((option) => {
+            const isActive = option.key === activeRange;
+            return (
+              <Link
+                key={option.key}
+                href={`/dashboard?range=${option.key}`}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-[36px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors",
+                  isActive
+                    ? "bg-primary text-white hover:bg-primary-hover hover:text-white"
+                    : "text-text-muted hover:bg-bg hover:text-text"
+                )}
+              >
+                {option.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

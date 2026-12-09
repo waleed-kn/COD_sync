@@ -1,4 +1,4 @@
-import type { OrderStatus, Prisma } from "@prisma/client";
+import { Prisma, type OrderStatus } from "@prisma/client";
 import { prisma } from "@/shared/db/prisma";
 import { normalizeTracking } from "@/shared/lib/tracking";
 import type { ListOrdersQuery } from "./schemas";
@@ -51,6 +51,15 @@ export interface TrackingOrderMatch {
   customer: {
     name: string;
   };
+}
+
+export interface OrderSummary {
+  id: string;
+  orderNo: number;
+  status: OrderStatus;
+  totalAmount: number;
+  trackingNumber: string | null;
+  customerName: string;
 }
 
 const ORDER_WITH_CUSTOMER_INCLUDE = {
@@ -245,6 +254,52 @@ export async function findByTracking(
   return results;
 }
 
+export async function findSummariesByIds(
+  userId: string,
+  ids: string[]
+): Promise<OrderSummary[]> {
+  if (ids.length === 0) {
+    return [];
+  }
+
+  const results: OrderSummary[] = [];
+
+  for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+    const chunk = ids.slice(i, i + CHUNK_SIZE);
+    const rows = await prisma.order.findMany({
+      where: {
+        userId,
+        id: { in: chunk },
+      },
+      select: {
+        id: true,
+        orderNo: true,
+        status: true,
+        totalAmount: true,
+        trackingNumber: true,
+        customer: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+
+    for (const row of rows) {
+      results.push({
+        id: row.id,
+        orderNo: row.orderNo,
+        status: row.status,
+        totalAmount: row.totalAmount,
+        trackingNumber: row.trackingNumber,
+        customerName: row.customer.name,
+      });
+    }
+  }
+
+  return results;
+}
+
 export async function markPaid(
   userId: string,
   orderIds: string[]
@@ -322,105 +377,65 @@ export async function createManyOrders(
   return created.count;
 }
 
-export interface OrderStatsRaw {
-  totalOrders: number;
-  deliveredOrders: number;
-  returnedOrders: number;
-  codAmountPkr: number;
-  recentOrders: OrderWithCustomer[];
-  last7Days: Array<{
-    date: string;
-    delivered: number;
-    returned: number;
-  }>;
+export interface OrderStatusAggregateRow {
+  status: OrderStatus;
+  count: number;
+  totalAmount: number;
 }
 
-export async function getOrderStats(userId: string): Promise<OrderStatsRaw> {
-  const now = new Date();
-  const sevenDaysAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
-  sevenDaysAgo.setUTCHours(0, 0, 0, 0);
+export interface OrdersPerDayRow {
+  day: string;
+  orders: number;
+  returned: number;
+}
 
-  const [grouped, recentOrders, weekOrders] = await prisma.$transaction([
-    prisma.order.groupBy({
-      by: ["status"],
-      where: { userId },
-      orderBy: { status: "asc" },
-      _count: { _all: true },
-      _sum: { totalAmount: true },
-    }),
-    prisma.order.findMany({
-      where: { userId },
-      include: ORDER_WITH_CUSTOMER_INCLUDE,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 5,
-    }),
-    prisma.order.findMany({
-      where: {
-        userId,
-        createdAt: { gte: sevenDaysAgo },
-        status: { in: ["DELIVERED", "PAID", "RETURNED"] },
+export async function statusAggregates(
+  userId: string,
+  from: Date,
+  to: Date
+): Promise<OrderStatusAggregateRow[]> {
+  const grouped = await prisma.order.groupBy({
+    by: ["status"],
+    where: {
+      userId,
+      createdAt: {
+        gte: from,
+        lt: to,
       },
-      select: {
-        status: true,
-        createdAt: true,
-      },
-    }),
-  ]);
-
-  let totalOrders = 0;
-  let deliveredOrders = 0;
-  let returnedOrders = 0;
-  let codAmountPkr = 0;
-
-  for (const row of grouped) {
-    const count =
-      typeof row._count === "object" && row._count ? (row._count._all ?? 0) : 0;
-    const sum = row._sum?.totalAmount ?? 0;
-    totalOrders += count;
-    codAmountPkr += sum;
-    if (row.status === "DELIVERED" || row.status === "PAID") {
-      deliveredOrders += count;
-    }
-    if (row.status === "RETURNED") {
-      returnedOrders += count;
-    }
-  }
-
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Karachi",
-    month: "short",
-    day: "numeric",
+    },
+    _count: { _all: true },
+    _sum: { totalAmount: true },
   });
 
-  const buckets = new Map<string, { delivered: number; returned: number }>();
-  for (let offset = 6; offset >= 0; offset--) {
-    const d = new Date(now.getTime() - offset * 24 * 60 * 60 * 1000);
-    buckets.set(fmt.format(d), { delivered: 0, returned: 0 });
-  }
-
-  for (const o of weekOrders) {
-    const key = fmt.format(o.createdAt);
-    const bucket = buckets.get(key);
-    if (!bucket) continue;
-    if (o.status === "RETURNED") {
-      bucket.returned += 1;
-    } else {
-      bucket.delivered += 1;
-    }
-  }
-
-  const last7Days = Array.from(buckets.entries()).map(([date, counts]) => ({
-    date,
-    delivered: counts.delivered,
-    returned: counts.returned,
+  return grouped.map((row) => ({
+    status: row.status,
+    count:
+      typeof row._count === "object" && row._count ? (row._count._all ?? 0) : 0,
+    totalAmount: row._sum?.totalAmount ?? 0,
   }));
+}
 
-  return {
-    totalOrders,
-    deliveredOrders,
-    returnedOrders,
-    codAmountPkr,
-    recentOrders,
-    last7Days,
-  };
+export async function ordersPerDay(
+  userId: string,
+  from: Date,
+  to: Date
+): Promise<OrdersPerDayRow[]> {
+  // Prisma stores DateTime columns in Postgres as `timestamp without time zone` in UTC.
+  // The first AT TIME ZONE 'UTC' interprets the stored timestamp as UTC (timestamptz),
+  // and the second AT TIME ZONE 'Asia/Karachi' converts it to Pakistan wall-clock time
+  // before casting to ::date so late-night PKT orders (19:00-23:59 UTC) bucket properly.
+  const rows = await prisma.$queryRaw<OrdersPerDayRow[]>(Prisma.sql`
+    SELECT to_char((("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Karachi')::date, 'YYYY-MM-DD') AS day,
+           COUNT(*)::int AS orders,
+           COUNT(*) FILTER (WHERE "status" = 'RETURNED')::int AS returned
+    FROM "Order"
+    WHERE "userId" = ${userId} AND "createdAt" >= ${from} AND "createdAt" < ${to}
+    GROUP BY 1 ORDER BY 1
+  `);
+
+  return rows.map((row) => ({
+    day: row.day,
+    orders: Number(row.orders),
+    returned: Number(row.returned),
+  }));
 }

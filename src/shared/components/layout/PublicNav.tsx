@@ -17,7 +17,11 @@ const NAV_LINKS = [
   { href: "/#workspace-preview", label: "About" },
 ] as const;
 
-export function PublicNav() {
+export interface PublicNavProps {
+  isAuthenticated?: boolean;
+}
+
+export function PublicNav({ isAuthenticated = false }: PublicNavProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
@@ -116,30 +120,52 @@ export function PublicNav() {
           transition={{ duration: 0.45, delay: 0.16, ease: EASE_OUT_EXPO }}
           className="hidden md:flex md:items-center md:gap-2"
         >
-          <Link
-            href="/login"
-            className="inline-flex h-10 items-center rounded-full px-3.5 text-sm font-medium text-text-muted transition-colors hover:bg-surface hover:text-text"
-          >
-            Log in
-          </Link>
-
-          <motion.div
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            transition={SPRING_GENTLE}
-          >
-            <Link
-              href="/register"
-              className="group inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-white shadow-card transition-colors hover:bg-primary-hover hover:text-white"
+          {isAuthenticated ? (
+            <motion.div
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              transition={SPRING_GENTLE}
             >
-              <span>Get started</span>
-              <ArrowRight
-                className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-            </Link>
-          </motion.div>
+              <Link
+                href="/dashboard"
+                className="group inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-white shadow-card transition-colors hover:bg-primary-hover hover:text-white"
+              >
+                <span>Dashboard</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </Link>
+            </motion.div>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="inline-flex h-10 items-center rounded-full px-3.5 text-sm font-medium text-text-muted transition-colors hover:bg-surface hover:text-text"
+              >
+                Log in
+              </Link>
+
+              <motion.div
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                transition={SPRING_GENTLE}
+              >
+                <Link
+                  href="/register"
+                  className="group inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-white shadow-card transition-colors hover:bg-primary-hover hover:text-white"
+                >
+                  <span>Get started</span>
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </Link>
+              </motion.div>
+            </>
+          )}
         </motion.div>
 
         {/* Mobile menu button */}
@@ -182,21 +208,34 @@ export function PublicNav() {
                 </Link>
               ))}
               <div className="my-1.5 border-t border-border" />
-              <Link
-                href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="flex h-11 items-center rounded-control px-3 text-sm font-medium text-text hover:bg-bg hover:text-text"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/register"
-                onClick={() => setMobileOpen(false)}
-                className="mt-1 flex h-11 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover hover:text-white"
-              >
-                <span>Get started</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
+              {isAuthenticated ? (
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="mt-1 flex h-11 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover hover:text-white"
+                >
+                  <span>Dashboard</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex h-11 items-center rounded-control px-3 text-sm font-medium text-text hover:bg-bg hover:text-text"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="mt-1 flex h-11 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover hover:text-white"
+                  >
+                    <span>Get started</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </Link>
+                </>
+              )}
             </div>
           </motion.nav>
         )}

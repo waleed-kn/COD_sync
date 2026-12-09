@@ -1,67 +1,76 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import { Stepper, Toast, type DropzoneFile } from "@/shared/components/ui";
+import type { Result } from "@/shared/lib/result";
+import { suggestColumns } from "../column-suggest";
+import type { SkippedRow } from "../types";
+import { RecentReconciliationsSection } from "./RecentReconciliationsSection";
+import { ReconcileUploadAndMap } from "./ReconcileUploadAndMap";
 import {
   guessHeaderColumn,
-  MAX_SETTLEMENT_ROWS,
   MAX_SETTLEMENT_SIZE_BYTES,
   RECONCILE_STEPS,
-  type ColumnMapping,
   type RecentReconciliationItem,
-  type ReconciliationResultData,
-} from "../types";
-import { RecentReconciliationsSection } from "./RecentReconciliationsSection";
-import { ReconcileResultsView } from "./ReconcileResultsView";
-import { ReconcileUploadAndMap } from "./ReconcileUploadAndMap";
+  type UiColumnMapping,
+} from "./ui-types";
 
-const EMPTY_MAPPING: ColumnMapping = {
+const EMPTY_MAPPING: UiColumnMapping = {
   trackingColumn: "",
   amountColumn: "",
   orderRefColumn: "",
   dateColumn: "",
 };
 
+export type ProcessActionState = Result<{
+  settlementId: string;
+  skipped: SkippedRow[];
+  totalRows: number;
+}> | null;
+
 export interface ReconcileViewProps {
   recentReconciliations: RecentReconciliationItem[];
+  processAction: (
+    prevState: ProcessActionState,
+    formData: FormData
+  ) => Promise<ProcessActionState>;
 }
 
-export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
-  const [step, setStep] = React.useState<1 | 2 | 3>(1);
+export function ReconcileView({
+  recentReconciliations,
+  processAction,
+}: ReconcileViewProps) {
+  const router = useRouter();
+  const [step, setStep] = React.useState<1 | 2>(1);
+  const [rawFile, setRawFile] = React.useState<File | null>(null);
   const [file, setFile] = React.useState<DropzoneFile | null>(null);
   const [headers, setHeaders] = React.useState<string[]>([]);
-  const [parsedRows, setParsedRows] = React.useState<
+  const [previewRows, setPreviewRows] = React.useState<
     Array<Record<string, string>>
   >([]);
-  const [mapping, setMapping] = React.useState<ColumnMapping>(EMPTY_MAPPING);
+  const [mapping, setMapping] = React.useState<UiColumnMapping>(EMPTY_MAPPING);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
 
-  const [result, setResult] = React.useState<ReconciliationResultData | null>(
-    null
-  );
-  const [markedPaid, setMarkedPaid] = React.useState(false);
-  const [recentList] = React.useState<RecentReconciliationItem[]>(
-    recentReconciliations
-  );
   const [toast, setToast] = React.useState<{
-    variant?: "success" | "error" | "info";
+    variant: "success" | "error" | "info";
     title: string;
     description?: string;
   } | null>(null);
 
   const handleFileSelect = (selected: File) => {
     setFileError(null);
+    setToast(null);
 
-    const isCsvName = selected.name.toLowerCase().endsWith(".csv");
-    const isCsvMime =
-      selected.type === "text/csv" ||
-      selected.type === "application/vnd.ms-excel" ||
-      selected.type === "";
-
-    if (!isCsvName && !isCsvMime) {
+    if (!selected.name.toLowerCase().endsWith(".csv")) {
       setFileError("Only CSV files (.csv) are supported.");
+      return;
+    }
+
+    if (selected.size === 0) {
+      setFileError("The selected CSV file is empty.");
       return;
     }
 
@@ -70,13 +79,28 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
       return;
     }
 
+    // Fast client-side preview (first 5 rows only; server validates the full file)
     Papa.parse<Record<string, string>>(selected, {
       header: true,
-      skipEmptyLines: "greedy",
+      skipEmptyLines: true,
+      preview: 5,
       complete: (parsed) => {
         const csvHeaders = (parsed.meta.fields ?? [])
           .map((h) => h.trim())
           .filter(Boolean);
+
+        const hasDuplicates =
+          Boolean(
+            parsed.meta.renamedHeaders &&
+              Object.keys(parsed.meta.renamedHeaders).length > 0
+          ) || new Set(csvHeaders).size !== csvHeaders.length;
+
+        if (hasDuplicates) {
+          setFileError(
+            "Two columns in your file have the same name. Rename one of them and upload again."
+          );
+          return;
+        }
 
         if (csvHeaders.length < 2) {
           setFileError(
@@ -86,34 +110,19 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
         }
 
         if (parsed.data.length === 0) {
-          setFileError("CSV file has headers but no rows to reconcile.");
+          setFileError("The file has headers but no data rows.");
           return;
         }
 
-        if (parsed.data.length > MAX_SETTLEMENT_ROWS) {
-          setFileError(
-            `CSV contains ${parsed.data.length.toLocaleString("en-PK")} rows, exceeding the ${MAX_SETTLEMENT_ROWS.toLocaleString("en-PK")}-row limit.`
-          );
-          return;
-        }
+        const suggested = suggestColumns(csvHeaders);
 
+        setRawFile(selected);
         setFile({ name: selected.name, size: selected.size });
         setHeaders(csvHeaders);
-        setParsedRows(parsed.data);
+        setPreviewRows(parsed.data);
         setMapping({
-          trackingColumn: guessHeaderColumn(csvHeaders, [
-            "tracking",
-            "cn",
-            "awb",
-            "consignment",
-          ]),
-          amountColumn: guessHeaderColumn(csvHeaders, [
-            "amount",
-            "settlement",
-            "cod",
-            "payout",
-            "total",
-          ]),
+          trackingColumn: suggested.tracking ?? "",
+          amountColumn: suggested.amount ?? "",
           orderRefColumn: guessHeaderColumn(csvHeaders, [
             "order",
             "ref",
@@ -129,44 +138,72 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
   };
 
   const handleFileRemove = () => {
+    setRawFile(null);
     setFile(null);
     setHeaders([]);
-    setParsedRows([]);
+    setPreviewRows([]);
     setMapping(EMPTY_MAPPING);
     setFileError(null);
     setStep(1);
   };
 
   const handleStartReconciliation = async () => {
-    if (!file || !mapping.trackingColumn || !mapping.amountColumn) return;
-    setIsProcessing(false);
-    setToast({
-      variant: "info",
-      title: "Reconciliation backend not connected yet",
-      description:
-        "CSV parsed and columns mapped. Connect processSettlementAction in Phase 5 to match against your orders.",
-    });
-  };
+    if (!rawFile || !mapping.trackingColumn || !mapping.amountColumn) return;
 
-  const handleConfirmMarkPaid = () => {
-    if (!result) return;
-    setMarkedPaid(true);
-    setToast({
-      title: `${result.summary.matchedCount} matched orders marked as Paid`,
-      description: `Total reconciled: PKR ${result.summary.matchedPkr.toLocaleString("en-PK")}`,
-    });
-  };
+    if (mapping.trackingColumn === mapping.amountColumn) {
+      setToast({
+        variant: "error",
+        title: "Choose two different columns",
+        description: "Tracking Number and Settlement Amount cannot be the same column.",
+      });
+      return;
+    }
 
-  const handleStartOver = () => {
-    handleFileRemove();
-    setResult(null);
-    setMarkedPaid(false);
+    setIsProcessing(true);
     setToast(null);
+
+    try {
+      const formData = new FormData();
+      formData.set("file", rawFile);
+      formData.set("trackingColumn", mapping.trackingColumn);
+      formData.set("amountColumn", mapping.amountColumn);
+
+      const res = await processAction(null, formData);
+
+      if (!res) {
+        setToast({
+          variant: "error",
+          title: "Reconciliation failed",
+          description: "Something went wrong. Please try again.",
+        });
+        return;
+      }
+
+      if (!res.ok) {
+        setToast({
+          variant: "error",
+          title: "Could not process settlement",
+          description: res.error,
+        });
+        return;
+      }
+
+      const skippedCount = res.data.skipped.length;
+      const query = skippedCount > 0 ? `?skipped=${skippedCount}` : "";
+      router.push(`/reconcile/${res.data.settlementId}${query}`);
+    } catch {
+      setToast({
+        variant: "error",
+        title: "Reconciliation failed",
+        description: "Something went wrong. Please try again.",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-text">
           Courier Settlement Reconciliation
@@ -177,13 +214,12 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
         </p>
       </div>
 
-      {/* 3-step Stepper */}
       <Stepper steps={RECONCILE_STEPS} currentStep={step} />
 
       {toast && (
         <div className="flex justify-end">
           <Toast
-            variant={toast.variant ?? "success"}
+            variant={toast.variant}
             title={toast.title}
             description={toast.description}
             onDismiss={() => setToast(null)}
@@ -191,40 +227,28 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
         </div>
       )}
 
-      {/* Steps 1 & 2 */}
-      {step !== 3 && (
-        <ReconcileUploadAndMap
-          step={step}
-          file={file}
-          rowCount={parsedRows.length}
-          headers={headers}
-          previewRows={parsedRows.slice(0, 5)}
-          mapping={mapping}
-          fileError={fileError}
-          isProcessing={isProcessing}
-          onFileSelect={handleFileSelect}
-          onFileRemove={handleFileRemove}
-          onContinueToMap={() => setStep(2)}
-          onBackToUpload={() => setStep(1)}
-          onMappingChange={(field, value) =>
-            setMapping((prev) => ({ ...prev, [field]: value }))
-          }
-          onStartReconciliation={handleStartReconciliation}
-        />
-      )}
+      <ReconcileUploadAndMap
+        step={step}
+        file={file}
+        rowCount={previewRows.length}
+        headers={headers}
+        previewRows={previewRows}
+        mapping={mapping}
+        fileError={fileError}
+        isProcessing={isProcessing}
+        onFileSelect={handleFileSelect}
+        onFileRemove={handleFileRemove}
+        onContinueToMap={() => setStep(2)}
+        onBackToUpload={() => setStep(1)}
+        onMappingChange={(field, value) =>
+          setMapping((prev) => ({ ...prev, [field]: value }))
+        }
+        onStartReconciliation={handleStartReconciliation}
+      />
 
-      {/* Step 3: Results */}
-      {step === 3 && result && (
-        <ReconcileResultsView
-          result={result}
-          markedPaid={markedPaid}
-          onConfirmMarkPaid={handleConfirmMarkPaid}
-          onStartOver={handleStartOver}
-        />
+      {step === 1 && (
+        <RecentReconciliationsSection items={recentReconciliations} />
       )}
-
-      {/* Recent Reconciliations shown below stepper on Step 1 */}
-      {step === 1 && <RecentReconciliationsSection items={recentList} />}
     </div>
   );
 }
