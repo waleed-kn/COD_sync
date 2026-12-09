@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  SHIPPED
+  DELIVERED
+  RETURNED
+  PAID
+}
+
+enum RowStatus {
+  MATCHED
+  UNMATCHED
+  AMOUNT_MISMATCH
+  DUPLICATE
+}
+
+model User {
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  passwordHash   String
+  createdAt      DateTime        @default(now())
+  customers      Customer[]
+  orders         Order[]
+  settlements    Settlement[]
+  settlementRows SettlementRow[]
+  aiExtractions  AiExtraction[]
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  phone     String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders    Order[]
+
+  @@unique([userId, phone])
+  @@index([userId, createdAt])
+}
+
+model Order {
+  id             String          @id @default(cuid())
+  orderNo        Int             @unique @default(autoincrement())
+  userId         String
+  customerId     String
+  product        String
+  quantity       Int             @default(1)
+  totalAmount    Int
+  address        String
+  courierName    String?
+  trackingNumber String?
+  status         OrderStatus     @default(PENDING)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer       Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  rows           SettlementRow[]
+
+  @@unique([userId, trackingNumber])
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@index([userId, customerId])
+}
+
+model Settlement {
+  id         String          @id @default(cuid())
+  userId     String
+  fileName   String
+  uploadedAt DateTime        @default(now())
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rows       SettlementRow[]
+
+  @@index([userId, uploadedAt])
+}
+
+model SettlementRow {
+  id             String     @id @default(cuid())
+  userId         String
+  settlementId   String
+  trackingNumber String
+  amount         Int
+  expectedAmount Int?
+  status         RowStatus
+  orderId        String?
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  settlement     Settlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  order          Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([settlementId, status])
+  @@index([userId, trackingNumber])
+}
+
+model AiExtraction {
+  id        String   @id @default(cuid())
+  userId    String
+  provider  String
+  success   Boolean
+  latencyMs Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

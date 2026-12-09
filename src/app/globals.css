@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root {
+  /* Core surfaces & text */
+  --bg: #f5f2ec;
+  --surface: #fbfaf7;
+  --border: #e7e2d8;
+  --text: #1e2420;
+  --text-muted: #6b6f68;
+  --text-faint: #9a9c94;
+
+  /* Sidebar */
+  --sidebar: #1d211f;
+  --sidebar-text: #c9ccc4;
+  --sidebar-active-bg: #4a6b57;
+  --sidebar-active-text: #ffffff;
+
+  /* Brand & accents */
+  --primary: #4a6b57;
+  --primary-hover: #3e5a49;
+  --primary-soft: #e3ede5;
+  --sage: #8da798;
+  --sand: #e6d8c6;
+  --accent: #e07f5c;
+  --accent-soft: #fbe8dc;
+  --danger: #b54531;
+  --danger-soft: #f9e0da;
+
+  /* Status pills (all >= 4.5:1 WCAG AA text contrast) */
+  --status-delivered-bg: #d9e8dd;
+  --status-delivered-text: #2f6b45;
+  --status-shipped-bg: #e4eae3;
+  --status-shipped-text: #4d6254;
+  --status-pending-bg: #fbe8dc;
+  --status-pending-text: #9a4d2a;
+  --status-returned-bg: #f9e0da;
+  --status-returned-text: #a13b2b;
+  --status-paid-bg: #cfe3d5;
+  --status-paid-text: #265a3a;
+
+  /* Shape & depth */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --shadow-card: 0 1px 2px rgba(30, 36, 32, 0.04);
+}
+
+@theme inline {
+  /* Disable blue, indigo, violet, purple, sky, cyan, and fuchsia palettes */
+  --color-blue-*: initial;
+  --color-indigo-*: initial;
+  --color-violet-*: initial;
+  --color-purple-*: initial;
+  --color-sky-*: initial;
+  --color-cyan-*: initial;
+  --color-fuchsia-*: initial;
+
+  /* Core surfaces & text */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-active-bg: var(--sidebar-active-bg);
+  --color-sidebar-active-text: var(--sidebar-active-text);
+
+  /* Brand & accents */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-sage: var(--sage);
+  --color-sand: var(--sand);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  /* Status pills */
+  --color-status-delivered-bg: var(--status-delivered-bg);
+  --color-status-delivered-text: var(--status-delivered-text);
+  --color-status-shipped-bg: var(--status-shipped-bg);
+  --color-status-shipped-text: var(--status-shipped-text);
+  --color-status-pending-bg: var(--status-pending-bg);
+  --color-status-pending-text: var(--status-pending-text);
+  --color-status-returned-bg: var(--status-returned-bg);
+  --color-status-returned-text: var(--status-returned-text);
+  --color-status-paid-bg: var(--status-paid-bg);
+  --color-status-paid-text: var(--status-paid-text);
+
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-wordmark: var(--font-fraunces), Georgia, serif;
+
+  /* Radii, Shadows & Motion (under 200ms) */
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --shadow-card: var(--shadow-card);
+  --default-transition-duration: 150ms;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    accent-color: var(--primary);
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--text);
+  }
+
+  a {
+    color: var(--primary);
+    text-decoration-color: var(--sage);
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    color: var(--primary-hover);
+  }
+
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
