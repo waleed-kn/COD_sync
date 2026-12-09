@@ -5,7 +5,7 @@ import {
   DESIGN_RECONCILE_STEPS,
   DESIGN_SAMPLE_FILE,
   DESIGN_STATUS_PILLS,
-} from "@/shared/mock/design-tokens";
+} from "./tokens-data";
 import { DesignShowcaseClient } from "./DesignShowcaseClient";
 
 export default function DesignFoundationPage() {

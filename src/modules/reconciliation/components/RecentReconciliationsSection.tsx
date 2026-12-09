@@ -6,7 +6,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { Card } from "@/shared/components/ui";
-import type { RecentReconciliationItem } from "@/shared/mock/reconciliation";
+import type { RecentReconciliationItem } from "../types";
 
 export interface RecentReconciliationsSectionProps {
   items: RecentReconciliationItem[];

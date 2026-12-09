@@ -38,6 +38,14 @@ export async function registerAction(
     if (error instanceof ConflictError) {
       return fail(error.message, { email: [error.message] });
     }
+    console.error("[auth/actions]", {
+      action: "registerAction",
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      code:
+        typeof error === "object" && error !== null && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : undefined,
+    });
     return fail("Could not create your account. Please try again.");
   }
 

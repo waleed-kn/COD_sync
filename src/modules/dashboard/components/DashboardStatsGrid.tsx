@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { StatCard } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
-import type { DashboardStatId, DashboardStatItem } from "@/shared/mock/dashboard";
+import type { DashboardStatId, DashboardStatItem } from "../types";
 
 const STAT_ICONS: Record<DashboardStatId, React.ReactNode> = {
   totalOrders: <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />,

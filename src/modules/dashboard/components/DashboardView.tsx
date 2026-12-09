@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertCircle, Package, Plus } from "lucide-react";
 import { EmptyState } from "@/shared/components/ui";
-import type { DashboardData } from "@/shared/mock/dashboard";
+import type { DashboardData } from "../types";
 import { DashboardHeader } from "./DashboardHeader";
 import { DashboardSkeleton } from "./DashboardSkeleton";
 import { DashboardStatsGrid } from "./DashboardStatsGrid";

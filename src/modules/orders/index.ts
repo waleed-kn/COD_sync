@@ -6,6 +6,7 @@ export {
   deleteOrder,
   findOrdersByTracking,
   getOrderDetail,
+  getOrderStats,
   importOrdersCsv,
   listOrders,
   markOrdersPaid,
@@ -34,6 +35,7 @@ export type {
 
 export type {
   OrderCustomerSummary,
+  OrderStatsRaw,
   OrderWithCustomer,
   TrackingOrderMatch,
 } from "./repository";

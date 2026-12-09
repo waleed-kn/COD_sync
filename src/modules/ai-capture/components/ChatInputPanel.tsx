@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button, Card, Tabs } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
-import { MAX_CHAT_CHARS } from "@/shared/mock/ai-capture";
+import { MAX_CHAT_CHARS } from "../types";
 
 export type CaptureState = "idle" | "extracting" | "success" | "error";
 

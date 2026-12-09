@@ -16,11 +16,13 @@ import {
   deleteOrder as repoDeleteOrder,
   findByTracking as repoFindByTracking,
   findOrderById,
+  getOrderStats as repoGetOrderStats,
   listByCustomer,
   listOrders as repoListOrders,
   markPaid as repoMarkPaid,
   setStatus as repoSetStatus,
   updateOrder as repoUpdateOrder,
+  type OrderStatsRaw,
   type OrderWithCustomer,
   type TrackingOrderMatch,
 } from "./repository";
@@ -313,4 +315,8 @@ export async function markOrdersPaid(
   }
 
   return repoMarkPaid(userId, uniqueIds);
+}
+
+export async function getOrderStats(userId: string): Promise<OrderStatsRaw> {
+  return repoGetOrderStats(userId);
 }

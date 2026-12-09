@@ -321,3 +321,106 @@ export async function createManyOrders(
 
   return created.count;
 }
+
+export interface OrderStatsRaw {
+  totalOrders: number;
+  deliveredOrders: number;
+  returnedOrders: number;
+  codAmountPkr: number;
+  recentOrders: OrderWithCustomer[];
+  last7Days: Array<{
+    date: string;
+    delivered: number;
+    returned: number;
+  }>;
+}
+
+export async function getOrderStats(userId: string): Promise<OrderStatsRaw> {
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+  sevenDaysAgo.setUTCHours(0, 0, 0, 0);
+
+  const [grouped, recentOrders, weekOrders] = await prisma.$transaction([
+    prisma.order.groupBy({
+      by: ["status"],
+      where: { userId },
+      orderBy: { status: "asc" },
+      _count: { _all: true },
+      _sum: { totalAmount: true },
+    }),
+    prisma.order.findMany({
+      where: { userId },
+      include: ORDER_WITH_CUSTOMER_INCLUDE,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 5,
+    }),
+    prisma.order.findMany({
+      where: {
+        userId,
+        createdAt: { gte: sevenDaysAgo },
+        status: { in: ["DELIVERED", "PAID", "RETURNED"] },
+      },
+      select: {
+        status: true,
+        createdAt: true,
+      },
+    }),
+  ]);
+
+  let totalOrders = 0;
+  let deliveredOrders = 0;
+  let returnedOrders = 0;
+  let codAmountPkr = 0;
+
+  for (const row of grouped) {
+    const count =
+      typeof row._count === "object" && row._count ? (row._count._all ?? 0) : 0;
+    const sum = row._sum?.totalAmount ?? 0;
+    totalOrders += count;
+    codAmountPkr += sum;
+    if (row.status === "DELIVERED" || row.status === "PAID") {
+      deliveredOrders += count;
+    }
+    if (row.status === "RETURNED") {
+      returnedOrders += count;
+    }
+  }
+
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Karachi",
+    month: "short",
+    day: "numeric",
+  });
+
+  const buckets = new Map<string, { delivered: number; returned: number }>();
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date(now.getTime() - offset * 24 * 60 * 60 * 1000);
+    buckets.set(fmt.format(d), { delivered: 0, returned: 0 });
+  }
+
+  for (const o of weekOrders) {
+    const key = fmt.format(o.createdAt);
+    const bucket = buckets.get(key);
+    if (!bucket) continue;
+    if (o.status === "RETURNED") {
+      bucket.returned += 1;
+    } else {
+      bucket.delivered += 1;
+    }
+  }
+
+  const last7Days = Array.from(buckets.entries()).map(([date, counts]) => ({
+    date,
+    delivered: counts.delivered,
+    returned: counts.returned,
+  }));
+
+  return {
+    totalOrders,
+    deliveredOrders,
+    returnedOrders,
+    codAmountPkr,
+    recentOrders,
+    last7Days,
+  };
+}

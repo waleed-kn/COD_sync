@@ -21,7 +21,7 @@ import type {
   ReconciliationResultData,
   ReconciliationRowItem,
   ReconciliationRowStatus,
-} from "@/shared/mock/reconciliation";
+} from "../types";
 
 export interface ReconcileResultsViewProps {
   result: ReconciliationResultData;

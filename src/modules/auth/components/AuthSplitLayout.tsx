@@ -7,7 +7,7 @@ import {
   Users,
 } from "lucide-react";
 import { BrandMark } from "@/shared/components/layout/NavIcon";
-import { BRAND_FEATURES, type FeatureIconKey } from "@/shared/mock/marketing";
+import { BRAND_FEATURES, type FeatureIconKey } from "@/shared/content/marketing";
 
 function FeatureIcon({ type }: { type: FeatureIconKey }) {
   const cls = "h-[18px] w-[18px] text-primary shrink-0";

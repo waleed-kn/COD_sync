@@ -1,13 +1,14 @@
 "use client";
 
 import { Card, StatusBadge } from "@/shared/components/ui";
-import type { MockOrder } from "@/shared/mock/orders";
+import type { OrderStatusValue } from "../schemas";
 import { OrderRowActions } from "./OrderRowActions";
+import type { OrderRowItem } from "./types";
 
 export interface OrdersMobileListProps {
-  orders: MockOrder[];
-  onChangeStatus: (orderId: string, status: MockOrder["status"]) => void;
-  onRequestDelete: (order: MockOrder) => void;
+  orders: OrderRowItem[];
+  onChangeStatus: (orderId: string, status: OrderStatusValue) => void;
+  onRequestDelete: (order: OrderRowItem) => void;
 }
 
 export function OrdersMobileList({

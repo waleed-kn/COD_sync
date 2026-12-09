@@ -14,7 +14,7 @@ import { cn } from "@/shared/lib/cn";
 import {
   SAMPLE_SETTLEMENT_CSV_CONTENT,
   type ColumnMapping,
-} from "@/shared/mock/reconciliation";
+} from "../types";
 
 export interface ReconcileUploadAndMapProps {
   step: 1 | 2;

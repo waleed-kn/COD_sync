@@ -10,10 +10,7 @@ import {
   Textarea,
 } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
-import type {
-  ExtractedFieldKey,
-  ExtractedOrderFields,
-} from "@/shared/mock/ai-capture";
+import type { ExtractedFieldKey, ExtractedOrderFields } from "../types";
 
 export interface ExtractedOrderFormProps {
   draft: ExtractedOrderFields;

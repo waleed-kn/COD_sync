@@ -2,16 +2,17 @@
 
 import * as React from "react";
 import { StatusBadge } from "@/shared/components/ui";
-import type { MockOrder } from "@/shared/mock/orders";
+import type { OrderStatusValue } from "../schemas";
 import { OrderRowActions } from "./OrderRowActions";
+import type { OrderRowItem } from "./types";
 
 export interface OrdersTableProps {
-  orders: MockOrder[];
+  orders: OrderRowItem[];
   selectedIds: string[];
   onToggleSelectAll: () => void;
   onToggleSelectOne: (id: string) => void;
-  onChangeStatus: (orderId: string, status: MockOrder["status"]) => void;
-  onRequestDelete: (order: MockOrder) => void;
+  onChangeStatus: (orderId: string, status: OrderStatusValue) => void;
+  onRequestDelete: (order: OrderRowItem) => void;
 }
 
 export function OrdersTable({

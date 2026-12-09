@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { Card } from "@/shared/components/ui";
-import type { OrderOverviewPoint } from "@/shared/mock/dashboard";
+import type { OrderOverviewPoint } from "../types";
 
 export interface OrderOverviewChartProps {
   data: OrderOverviewPoint[];

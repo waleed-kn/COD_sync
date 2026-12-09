@@ -7,12 +7,11 @@ import {
   guessHeaderColumn,
   MAX_SETTLEMENT_ROWS,
   MAX_SETTLEMENT_SIZE_BYTES,
-  mockRunReconciliation,
   RECONCILE_STEPS,
   type ColumnMapping,
   type RecentReconciliationItem,
   type ReconciliationResultData,
-} from "@/shared/mock/reconciliation";
+} from "../types";
 import { RecentReconciliationsSection } from "./RecentReconciliationsSection";
 import { ReconcileResultsView } from "./ReconcileResultsView";
 import { ReconcileUploadAndMap } from "./ReconcileUploadAndMap";
@@ -43,10 +42,11 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
     null
   );
   const [markedPaid, setMarkedPaid] = React.useState(false);
-  const [recentList, setRecentList] = React.useState<RecentReconciliationItem[]>(
+  const [recentList] = React.useState<RecentReconciliationItem[]>(
     recentReconciliations
   );
   const [toast, setToast] = React.useState<{
+    variant?: "success" | "error" | "info";
     title: string;
     description?: string;
   } | null>(null);
@@ -139,28 +139,13 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
 
   const handleStartReconciliation = async () => {
     if (!file || !mapping.trackingColumn || !mapping.amountColumn) return;
-    setIsProcessing(true);
-    const data = await mockRunReconciliation(file.name, parsedRows, mapping);
     setIsProcessing(false);
-    setResult(data);
-    setMarkedPaid(false);
-    setStep(3);
-
-    setRecentList((prev) => [
-      {
-        id: `set-${Date.now()}`,
-        fileName: data.fileName,
-        dateLabel: "Today",
-        totalRows: data.summary.totalRows,
-        matchedCount: data.summary.matchedCount,
-        matchedPkr: data.summary.matchedPkr,
-        unmatchedCount: data.summary.unmatchedCount,
-        unmatchedPkr: data.summary.unmatchedPkr,
-        mismatchCount: data.summary.mismatchCount,
-        mismatchPkr: data.summary.mismatchPkr,
-      },
-      ...prev,
-    ]);
+    setToast({
+      variant: "info",
+      title: "Reconciliation backend not connected yet",
+      description:
+        "CSV parsed and columns mapped. Connect processSettlementAction in Phase 5 to match against your orders.",
+    });
   };
 
   const handleConfirmMarkPaid = () => {
@@ -198,7 +183,7 @@ export function ReconcileView({ recentReconciliations }: ReconcileViewProps) {
       {toast && (
         <div className="flex justify-end">
           <Toast
-            variant="success"
+            variant={toast.variant ?? "success"}
             title={toast.title}
             description={toast.description}
             onDismiss={() => setToast(null)}

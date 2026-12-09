@@ -12,7 +12,8 @@ import {
   Pagination,
   Toast,
 } from "@/shared/components/ui";
-import { ORDER_STATUS_LIST, type MockOrder } from "@/shared/mock/orders";
+import type { Result } from "@/shared/lib/result";
+import type { OrderStatusValue } from "../schemas";
 import { DeleteOrderModal } from "./DeleteOrderModal";
 import {
   ImportOrdersModal,
@@ -22,60 +23,79 @@ import { ActiveFilterChips, OrdersFilterButton } from "./OrdersFilters";
 import { OrdersMobileList } from "./OrdersMobileList";
 import { OrdersSkeleton } from "./OrdersSkeleton";
 import { OrdersTable } from "./OrdersTable";
-
-const PAGE_SIZE = 8;
+import {
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_OPTIONS,
+  type OrderRowItem,
+} from "./types";
 
 export interface OrdersViewProps {
-  initialOrders: MockOrder[];
+  orders: OrderRowItem[];
+  total: number;
+  page: number;
+  pageSize: number;
   sampleCsv: string;
   importAction: (
     prevState: ImportActionState,
     formData: FormData
   ) => Promise<ImportActionState>;
+  changeStatusAction: (
+    id: string,
+    status: OrderStatusValue
+  ) => Promise<Result<{ status: OrderStatusValue }>>;
+  deleteOrderAction: (id: string) => Promise<Result<{ id: string }>>;
   isLoading?: boolean;
 }
 
+const VALID_STATUS_SET = new Set<string>(
+  ORDER_STATUS_OPTIONS.map((opt) => opt.value)
+);
+
 export function OrdersView({
-  initialOrders,
+  orders,
+  total,
+  page,
+  pageSize,
   sampleCsv,
   importAction,
+  changeStatusAction,
+  deleteOrderAction,
   isLoading = false,
 }: OrdersViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [orders, setOrders] = React.useState<MockOrder[]>(initialOrders);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
-  const [orderToDelete, setOrderToDelete] = React.useState<MockOrder | null>(
+  const [orderToDelete, setOrderToDelete] = React.useState<OrderRowItem | null>(
     null
   );
   const [importOpen, setImportOpen] = React.useState(false);
   const [toast, setToast] = React.useState<{
+    variant: "success" | "error";
     title: string;
     description?: string;
   } | null>(null);
 
-  // Read filter & pagination state from URL
+  // Read filter state from URL
   const urlQuery = searchParams.get("q") ?? "";
   const urlStatusRaw = searchParams.get("status") ?? "";
   const urlCourier = searchParams.get("courier") ?? "";
-  const urlPageRaw = Number.parseInt(searchParams.get("page") ?? "1", 10);
-  const currentPage = Number.isNaN(urlPageRaw) || urlPageRaw < 1 ? 1 : urlPageRaw;
+
+  const [searchInput, setSearchInput] = React.useState(urlQuery);
 
   const selectedStatuses = React.useMemo(() => {
     if (!urlStatusRaw) return [];
-    const validSet = new Set<string>(ORDER_STATUS_LIST);
     return urlStatusRaw
       .split(",")
-      .map((s) => s.trim())
-      .filter((s): s is MockOrder["status"] => validSet.has(s));
+      .map((s) => s.trim().toUpperCase())
+      .filter((s): s is OrderStatusValue => VALID_STATUS_SET.has(s));
   }, [urlStatusRaw]);
 
   const updateUrlParams = React.useCallback(
     (updates: {
       q?: string;
-      statuses?: Array<MockOrder["status"]>;
+      statuses?: OrderStatusValue[];
       courier?: string;
       page?: number;
     }) => {
@@ -83,7 +103,7 @@ export function OrdersView({
 
       if (updates.q !== undefined) {
         if (updates.q.trim()) {
-          params.set("q", updates.q);
+          params.set("q", updates.q.trim());
         } else {
           params.delete("q");
         }
@@ -119,47 +139,12 @@ export function OrdersView({
     [pathname, router, searchParams]
   );
 
-  // Filter orders against URL state
-  const filteredOrders = React.useMemo(() => {
-    const q = urlQuery.trim().toLowerCase();
-    return orders.filter((order) => {
-      if (q) {
-        const matchesQuery =
-          order.orderNo.toLowerCase().includes(q) ||
-          order.customerName.toLowerCase().includes(q) ||
-          order.phone.replace(/\s+/g, "").includes(q.replace(/\s+/g, "")) ||
-          order.product.toLowerCase().includes(q);
-        if (!matchesQuery) return false;
-      }
-
-      if (
-        selectedStatuses.length > 0 &&
-        !selectedStatuses.includes(order.status)
-      ) {
-        return false;
-      }
-
-      if (urlCourier && order.courier !== urlCourier) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [orders, selectedStatuses, urlCourier, urlQuery]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedOrders = filteredOrders.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
-  );
-
   const hasActiveFilters =
     Boolean(urlQuery.trim()) ||
     selectedStatuses.length > 0 ||
     Boolean(urlCourier);
 
-  const handleToggleStatus = (status: MockOrder["status"]) => {
+  const handleToggleStatus = (status: OrderStatusValue) => {
     const next = selectedStatuses.includes(status)
       ? selectedStatuses.filter((s) => s !== status)
       : [...selectedStatuses, status];
@@ -167,11 +152,12 @@ export function OrdersView({
   };
 
   const handleClearAll = () => {
+    setSearchInput("");
     updateUrlParams({ q: "", statuses: [], courier: "", page: 1 });
   };
 
   const handleToggleSelectAll = () => {
-    const pageIds = paginatedOrders.map((o) => o.id);
+    const pageIds = orders.map((o) => o.id);
     const allOnPageSelected = pageIds.every((id) => selectedIds.includes(id));
     if (allOnPageSelected) {
       setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
@@ -186,30 +172,50 @@ export function OrdersView({
     );
   };
 
-  const handleChangeStatus = (
+  const handleChangeStatus = async (
     orderId: string,
-    nextStatus: MockOrder["status"]
+    nextStatus: OrderStatusValue
   ) => {
     const target = orders.find((o) => o.id === orderId);
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
-    );
+    const res = await changeStatusAction(orderId, nextStatus);
+    if (!res.ok) {
+      setToast({
+        variant: "error",
+        title: "Could not update status",
+        description: res.error,
+      });
+      return;
+    }
+
     if (target) {
       setToast({
-        title: `${target.orderNo} updated to ${nextStatus}`,
+        variant: "success",
+        title: `${target.orderNo} updated to ${ORDER_STATUS_LABELS[nextStatus]}`,
         description: `${target.customerName} · ${target.product}`,
       });
     }
+    router.refresh();
   };
 
-  const handleConfirmDelete = (order: MockOrder) => {
-    setOrders((prev) => prev.filter((o) => o.id !== order.id));
-    setSelectedIds((prev) => prev.filter((id) => id !== order.id));
+  const handleConfirmDelete = async (order: OrderRowItem) => {
     setOrderToDelete(null);
+    const res = await deleteOrderAction(order.id);
+    if (!res.ok) {
+      setToast({
+        variant: "error",
+        title: "Could not delete order",
+        description: res.error,
+      });
+      return;
+    }
+
+    setSelectedIds((prev) => prev.filter((id) => id !== order.id));
     setToast({
+      variant: "success",
       title: `${order.orderNo} deleted`,
       description: `${order.customerName} was removed from your orders.`,
     });
+    router.refresh();
   };
 
   if (isLoading) {
@@ -251,20 +257,31 @@ export function OrdersView({
           </div>
         </div>
 
-        {/* Search + Filter + Desktop Add Order */}
+        {/* Search + Filter + Desktop Import & Add Order */}
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-            <Input
-              type="search"
-              aria-label="Search orders"
-              placeholder="Search by order #, customer or phone..."
-              value={urlQuery}
-              onChange={(e) =>
-                updateUrlParams({ q: e.target.value, page: 1 })
-              }
-              leftIcon={<Search className="h-4 w-4" strokeWidth={1.5} />}
-              wrapperClassName="flex-1 sm:w-64 lg:w-72"
-            />
+            <form
+              className="flex-1 sm:w-64 lg:w-72"
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateUrlParams({ q: searchInput, page: 1 });
+              }}
+            >
+              <Input
+                type="search"
+                aria-label="Search orders"
+                placeholder="Search by order #, customer or phone..."
+                value={searchInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchInput(val);
+                  if (val === "") {
+                    updateUrlParams({ q: "", page: 1 });
+                  }
+                }}
+                leftIcon={<Search className="h-4 w-4" strokeWidth={1.5} />}
+              />
+            </form>
 
             <OrdersFilterButton
               selectedStatuses={selectedStatuses}
@@ -301,7 +318,10 @@ export function OrdersView({
         query={urlQuery}
         selectedStatuses={selectedStatuses}
         selectedCourier={urlCourier}
-        onRemoveQuery={() => updateUrlParams({ q: "", page: 1 })}
+        onRemoveQuery={() => {
+          setSearchInput("");
+          updateUrlParams({ q: "", page: 1 });
+        }}
         onRemoveStatus={handleToggleStatus}
         onRemoveCourier={() => updateUrlParams({ courier: "", page: 1 })}
         onClearAll={handleClearAll}
@@ -311,7 +331,7 @@ export function OrdersView({
       {toast && (
         <div className="flex justify-end">
           <Toast
-            variant="success"
+            variant={toast.variant}
             title={toast.title}
             description={toast.description}
             onDismiss={() => setToast(null)}
@@ -320,32 +340,39 @@ export function OrdersView({
       )}
 
       {/* Orders list / Empty / No results */}
-      {orders.length === 0 ? (
+      {total === 0 && !hasActiveFilters ? (
         <EmptyState
           icon={<Package className="h-5 w-5" strokeWidth={1.5} />}
           title="No orders yet"
           description="Add your first COD order manually, paste a WhatsApp chat, or import a CSV."
           action={
-            <Link
-              href="/orders/new"
-              className="inline-flex h-11 sm:h-10 items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary-hover hover:text-white"
-            >
-              <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
-              <span>Add Order</span>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Button
+                variant="secondary"
+                onClick={() => setImportOpen(true)}
+                leftIcon={<Upload className="h-4 w-4" strokeWidth={1.5} />}
+              >
+                Import CSV
+              </Button>
+              <Link
+                href="/orders/new"
+                className="inline-flex h-11 sm:h-10 items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary-hover hover:text-white"
+              >
+                <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
+                <span>Add Order</span>
+              </Link>
+            </div>
           }
         />
-      ) : filteredOrders.length === 0 ? (
+      ) : orders.length === 0 ? (
         <EmptyState
           icon={<SearchX className="h-5 w-5" strokeWidth={1.5} />}
           title="No orders match this filter"
           description="Try adjusting your search query, status checkboxes, or courier filter."
           action={
-            hasActiveFilters ? (
-              <Button variant="secondary" onClick={handleClearAll}>
-                Clear filters
-              </Button>
-            ) : undefined
+            <Button variant="secondary" onClick={handleClearAll}>
+              Clear filters
+            </Button>
           }
         />
       ) : (
@@ -353,7 +380,7 @@ export function OrdersView({
           {/* Desktop table inside its own Card */}
           <Card className="hidden md:block" padded={false}>
             <OrdersTable
-              orders={paginatedOrders}
+              orders={orders}
               selectedIds={selectedIds}
               onToggleSelectAll={handleToggleSelectAll}
               onToggleSelectOne={handleToggleSelectOne}
@@ -362,10 +389,10 @@ export function OrdersView({
             />
             <div className="border-t border-border px-5 py-3.5">
               <Pagination
-                currentPage={safePage}
-                totalItems={filteredOrders.length}
-                pageSize={PAGE_SIZE}
-                onPageChange={(page) => updateUrlParams({ page })}
+                currentPage={page}
+                totalItems={total}
+                pageSize={pageSize}
+                onPageChange={(nextPage) => updateUrlParams({ page: nextPage })}
                 itemLabel="orders"
               />
             </div>
@@ -374,16 +401,16 @@ export function OrdersView({
           {/* Mobile stacked cards + footer pagination */}
           <div className="space-y-4 md:hidden">
             <OrdersMobileList
-              orders={paginatedOrders}
+              orders={orders}
               onChangeStatus={handleChangeStatus}
               onRequestDelete={setOrderToDelete}
             />
             <Card className="p-4">
               <Pagination
-                currentPage={safePage}
-                totalItems={filteredOrders.length}
-                pageSize={PAGE_SIZE}
-                onPageChange={(page) => updateUrlParams({ page })}
+                currentPage={page}
+                totalItems={total}
+                pageSize={pageSize}
+                onPageChange={(nextPage) => updateUrlParams({ page: nextPage })}
                 itemLabel="orders"
               />
             </Card>
@@ -406,6 +433,7 @@ export function OrdersView({
         importAction={importAction}
         onImportComplete={(res) => {
           setToast({
+            variant: "success",
             title: `${res.imported} orders imported`,
             description:
               res.failed.length > 0

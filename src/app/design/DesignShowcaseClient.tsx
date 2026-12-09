@@ -38,7 +38,7 @@ import type {
   ColorGroup,
   DemoStatItem,
   StatusPillItem,
-} from "@/shared/mock/design-tokens";
+} from "./tokens-data";
 import type { SelectOption, StepItem } from "@/shared/components/ui";
 
 interface DesignShowcaseClientProps {

@@ -6,30 +6,31 @@ import {
   ImportOrdersModal,
   type ImportActionState,
 } from "@/modules/orders/components/ImportOrdersModal";
+import type { Result } from "@/shared/lib/result";
 
 export interface CapturePageClientProps {
-  initialChat: string;
   initialCredits: number;
   sampleCsv: string;
   importAction: (
     prevState: ImportActionState,
     formData: FormData
   ) => Promise<ImportActionState>;
+  createOrderAction: (input: unknown) => Promise<Result<{ id: string }>>;
 }
 
 export function CapturePageClient({
-  initialChat,
   initialCredits,
   sampleCsv,
   importAction,
+  createOrderAction,
 }: CapturePageClientProps) {
   const [importOpen, setImportOpen] = React.useState(false);
 
   return (
     <>
       <CaptureView
-        initialChat={initialChat}
         initialCredits={initialCredits}
+        createOrderAction={createOrderAction}
         onOpenCsvImport={() => setImportOpen(true)}
       />
       <ImportOrdersModal

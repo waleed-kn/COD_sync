@@ -1,12 +1,12 @@
 "use client";
 
 import { Button, Modal } from "@/shared/components/ui";
-import type { MockOrder } from "@/shared/mock/orders";
+import type { OrderRowItem } from "./types";
 
 export interface DeleteOrderModalProps {
-  order: MockOrder | null;
+  order: OrderRowItem | null;
   onClose: () => void;
-  onConfirm: (order: MockOrder) => void;
+  onConfirm: (order: OrderRowItem) => void;
 }
 
 export function DeleteOrderModal({

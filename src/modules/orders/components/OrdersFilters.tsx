@@ -4,16 +4,17 @@ import * as React from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button, Modal, Select } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
+import type { OrderStatusValue } from "../schemas";
 import {
   ORDER_COURIER_OPTIONS,
-  ORDER_STATUS_LIST,
-  type MockOrder,
-} from "@/shared/mock/orders";
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_OPTIONS,
+} from "./types";
 
 export interface OrdersFilterControlsProps {
-  selectedStatuses: Array<MockOrder["status"]>;
+  selectedStatuses: OrderStatusValue[];
   selectedCourier: string;
-  onToggleStatus: (status: MockOrder["status"]) => void;
+  onToggleStatus: (status: OrderStatusValue) => void;
   onCourierChange: (courier: string) => void;
   onClearAll: () => void;
 }
@@ -31,20 +32,20 @@ function FilterFields({
           Status
         </legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
-          {ORDER_STATUS_LIST.map((status) => {
-            const checked = selectedStatuses.includes(status);
+          {ORDER_STATUS_OPTIONS.map((opt) => {
+            const checked = selectedStatuses.includes(opt.value);
             return (
               <label
-                key={status}
+                key={opt.value}
                 className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-control px-2 py-1 text-sm text-text transition-colors hover:bg-bg"
               >
                 <input
                   type="checkbox"
                   checked={checked}
-                  onChange={() => onToggleStatus(status)}
+                  onChange={() => onToggleStatus(opt.value)}
                   className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
                 />
-                <span>{status}</span>
+                <span>{opt.label}</span>
               </label>
             );
           })}
@@ -188,10 +189,10 @@ export function OrdersFilterButton({
 
 export interface ActiveFilterChipsProps {
   query: string;
-  selectedStatuses: Array<MockOrder["status"]>;
+  selectedStatuses: OrderStatusValue[];
   selectedCourier: string;
   onRemoveQuery: () => void;
-  onRemoveStatus: (status: MockOrder["status"]) => void;
+  onRemoveStatus: (status: OrderStatusValue) => void;
   onRemoveCourier: () => void;
   onClearAll: () => void;
 }
@@ -234,10 +235,10 @@ export function ActiveFilterChips({
           key={status}
           type="button"
           onClick={() => onRemoveStatus(status)}
-          aria-label={`Remove ${status} filter`}
+          aria-label={`Remove ${ORDER_STATUS_LABELS[status]} filter`}
           className="inline-flex min-h-11 sm:min-h-7 items-center gap-1.5 rounded-full border border-primary/25 bg-primary-soft/60 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary-soft cursor-pointer"
         >
-          <span>{status}</span>
+          <span>{ORDER_STATUS_LABELS[status]}</span>
           <X className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
         </button>
       ))}

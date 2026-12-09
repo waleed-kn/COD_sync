@@ -1,13 +1,11 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Toast } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
-import {
-  mockExtractOrderFromChat,
-  type ExtractedFieldKey,
-  type ExtractedOrderFields,
-} from "@/shared/mock/ai-capture";
+import type { Result } from "@/shared/lib/result";
+import type { ExtractedFieldKey, ExtractedOrderFields } from "../types";
 import { CaptureHeader } from "./CaptureHeader";
 import { ChatInputPanel, type CaptureState } from "./ChatInputPanel";
 import { ExtractedOrderForm } from "./ExtractedOrderForm";
@@ -22,18 +20,19 @@ const EMPTY_DRAFT: ExtractedOrderFields = {
 };
 
 export interface CaptureViewProps {
-  initialChat: string;
   initialCredits: number;
+  createOrderAction?: (input: unknown) => Promise<Result<{ id: string }>>;
   onOpenCsvImport?: () => void;
 }
 
 export function CaptureView({
-  initialChat,
   initialCredits,
+  createOrderAction,
   onOpenCsvImport,
 }: CaptureViewProps) {
-  const [chatText, setChatText] = React.useState(initialChat);
-  const [creditsLeft, setCreditsLeft] = React.useState(initialCredits);
+  const router = useRouter();
+  const [chatText, setChatText] = React.useState("");
+  const [creditsLeft] = React.useState(initialCredits);
   const [state, setState] = React.useState<CaptureState>("idle");
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
@@ -71,28 +70,12 @@ export function CaptureView({
   const handleExtract = async () => {
     if (!chatText.trim() || creditsLeft <= 0) return;
 
-    setState("extracting");
-    setErrorMessage(null);
+    setState("error");
+    setErrorMessage(
+      "AI extraction is not connected yet. You can fill the form manually on the right."
+    );
     setFieldErrors({});
     setToast(null);
-
-    const result = await mockExtractOrderFromChat(chatText);
-
-    if (!result.ok) {
-      setState("error");
-      setErrorMessage(result.error);
-      setMissingFields([]);
-      if (window.innerWidth < 1024) {
-        scrollToForm();
-      }
-      return;
-    }
-
-    setCreditsLeft((prev) => Math.max(0, prev - 1));
-    setDraft(result.draft);
-    setMissingFields(result.missingFields);
-    setState("success");
-
     if (window.innerWidth < 1024) {
       scrollToForm();
     }
@@ -152,9 +135,44 @@ export function CaptureView({
       return;
     }
 
+    if (!createOrderAction) {
+      setToast({
+        variant: "error",
+        title: "Order saving is not connected",
+      });
+      return;
+    }
+
     setIsSaving(true);
-    await new Promise((resolve) => setTimeout(resolve, 450));
+    const res = await createOrderAction({
+      customerName: draft.customerName,
+      phone: draft.phone,
+      address: draft.address,
+      product: draft.product,
+      quantity: qty,
+      totalAmount: amt,
+    });
     setIsSaving(false);
+
+    if (!res.ok) {
+      if (res.fieldErrors) {
+        const mapped: Partial<Record<ExtractedFieldKey, string>> = {
+          customerName: res.fieldErrors.customerName?.[0],
+          phone: res.fieldErrors.phone?.[0],
+          address: res.fieldErrors.address?.[0],
+          product: res.fieldErrors.product?.[0],
+          quantity: res.fieldErrors.quantity?.[0],
+          amountPkr: res.fieldErrors.totalAmount?.[0],
+        };
+        setFieldErrors(mapped);
+      }
+      setToast({
+        variant: "error",
+        title: "Could not save order",
+        description: res.error,
+      });
+      return;
+    }
 
     setToast({
       variant: "success",
@@ -167,6 +185,7 @@ export function CaptureView({
     setFieldErrors({});
     setState("idle");
     setChatText("");
+    router.refresh();
   };
 
   return (

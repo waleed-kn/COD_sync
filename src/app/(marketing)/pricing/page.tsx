@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, Info } from "lucide-react";
 import { Card } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
-import { PRICING_PLANS } from "@/shared/mock/marketing";
+import { PRICING_PLANS } from "@/shared/content/marketing";
 
 export default function PricingPage() {
   return (

@@ -12,12 +12,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
-import { ORDER_STATUS_LIST, type MockOrder } from "@/shared/mock/orders";
+import type { OrderStatusValue } from "../schemas";
+import { ORDER_STATUS_OPTIONS, type OrderRowItem } from "./types";
 
 export interface OrderRowActionsProps {
-  order: MockOrder;
-  onChangeStatus: (orderId: string, status: MockOrder["status"]) => void;
-  onRequestDelete: (order: MockOrder) => void;
+  order: OrderRowItem;
+  onChangeStatus: (orderId: string, status: OrderStatusValue) => void;
+  onRequestDelete: (order: OrderRowItem) => void;
 }
 
 export function OrderRowActions({
@@ -135,16 +136,16 @@ export function OrderRowActions({
 
             {statusOpen && (
               <div className="my-1 ml-3 space-y-0.5 border-l border-border pl-2">
-                {ORDER_STATUS_LIST.map((status) => {
-                  const isCurrent = order.status === status;
+                {ORDER_STATUS_OPTIONS.map((opt) => {
+                  const isCurrent = order.status === opt.value;
                   return (
                     <button
-                      key={status}
+                      key={opt.value}
                       type="button"
                       role="menuitemradio"
                       aria-checked={isCurrent}
                       onClick={() => {
-                        onChangeStatus(order.id, status);
+                        onChangeStatus(order.id, opt.value);
                         setOpen(false);
                         setStatusOpen(false);
                       }}
@@ -155,7 +156,7 @@ export function OrderRowActions({
                           : "text-text-muted hover:bg-bg hover:text-text"
                       )}
                     >
-                      <span>{status}</span>
+                      <span>{opt.label}</span>
                       {isCurrent && (
                         <Check
                           className="h-3.5 w-3.5"

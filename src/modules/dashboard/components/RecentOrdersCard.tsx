@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card, StatusBadge } from "@/shared/components/ui";
-import type { RecentOrderItem } from "@/shared/mock/dashboard";
+import type { RecentOrderItem } from "../types";
 
 export interface RecentOrdersCardProps {
   orders: RecentOrderItem[];
