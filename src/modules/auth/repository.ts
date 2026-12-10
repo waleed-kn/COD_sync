@@ -44,3 +44,44 @@ export async function createUser(data: CreateUserData): Promise<PublicUser> {
     },
   });
 }
+
+export async function countAttemptsSince(
+  kind: string,
+  key: string,
+  since: Date
+): Promise<number> {
+  return prisma.authAttempt.count({
+    where: {
+      kind,
+      key,
+      createdAt: { gte: since },
+    },
+  });
+}
+
+export async function addAttempt(kind: string, key: string): Promise<void> {
+  await prisma.authAttempt.create({
+    data: {
+      kind,
+      key,
+    },
+  });
+}
+
+export async function clearAttempts(kind: string, key: string): Promise<void> {
+  await prisma.authAttempt.deleteMany({
+    where: {
+      kind,
+      key,
+    },
+  });
+}
+
+export async function deleteAttemptsOlderThan(date: Date): Promise<number> {
+  const result = await prisma.authAttempt.deleteMany({
+    where: {
+      createdAt: { lt: date },
+    },
+  });
+  return result.count;
+}

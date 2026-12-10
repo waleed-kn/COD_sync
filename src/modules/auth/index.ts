@@ -6,6 +6,13 @@ export type { CurrentUser } from "./current-user";
 export { loginSchema, registerSchema } from "./schemas";
 export type { LoginInput, RegisterInput } from "./schemas";
 export { registerUser } from "./service";
+export {
+  clearFailures,
+  getClientIp,
+  isBlocked,
+  recordFailure,
+} from "./throttle";
+export type { ThrottleKind } from "./throttle";
 
 export { AuthSplitLayout } from "./components/AuthSplitLayout";
 export { LoginForm } from "./components/LoginForm";

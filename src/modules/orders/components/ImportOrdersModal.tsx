@@ -47,7 +47,8 @@ export type ImportActionState = Result<ImportOrdersSummary> | null;
 
 export interface ImportOrdersModalProps {
   open: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  closeHref?: string;
   sampleCsv: string;
   importAction: (
     prevState: ImportActionState,
@@ -63,6 +64,7 @@ function normalizeHeader(header: string): string {
 export function ImportOrdersModal({
   open,
   onClose,
+  closeHref = "/capture",
   sampleCsv,
   importAction,
   onImportComplete,
@@ -92,7 +94,11 @@ export function ImportOrdersModal({
     if (isUploading) return;
     const shouldRefresh = Boolean(result);
     resetState();
-    onClose();
+    if (onClose) {
+      onClose();
+    } else {
+      router.replace(closeHref);
+    }
     if (shouldRefresh) {
       router.refresh();
     }

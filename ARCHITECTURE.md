@@ -119,7 +119,7 @@ components/     UI that belongs to this module
 
 | Module | Owns tables | Public functions |
 |---|---|---|
-| auth | User | `registerUser`, `verifyCredentials`, `getCurrentUser`, `requireUser` |
+| auth | User, AuthAttempt | `registerUser`, `verifyCredentials`, `getCurrentUser`, `requireUser`, `isBlocked`, `recordFailure`, `clearFailures`, `getClientIp` |
 | customers | Customer | `upsertCustomerByPhone`, `upsertManyCustomersByPhone` |
 | orders | Order | `createOrder`, `updateOrder`, `deleteOrder`, `listOrders`, `getOrder`, `changeStatus`, `importOrdersCsv`, `findOrdersByTracking`, `markOrdersPaid`, `getOrderStats`, `getOrdersPerDay`, `getCustomerHistory`, `getReturnCount` |
 | ai-capture | AiExtraction | `extractOrderFromChat`, `getRemainingQuota` |
@@ -326,6 +326,9 @@ Semantic HTML, labels on all inputs, `aria-label` on icon buttons, visible keybo
 - **Split config:** `src/modules/auth/edge.ts` holds the edge-safe config (callbacks, pages, JWT strategy, no Prisma/bcrypt) used by `src/proxy.ts`. `src/modules/auth/auth.ts` extends it in Node with the Credentials provider (`loginSchema` + `verifyCredentials`).
 - **Auth actions:** Login, registration, and logout Server Actions live in `src/app/(auth)/actions.ts`.
 - **Enforcement:** Every protected page and Server Action calls `requireUser()` from `@/modules/auth` (never trusting `src/proxy.ts` alone).
+- **Throttling:** Backed by the `AuthAttempt` table (owned by `auth`, no relation to `User`, rows older than 24h pruned on write). `LOGIN` allows up to 8 failures per 15 minutes per `${ip}|${email}` key and is enforced inside the Credentials `authorize()` callback (throwing `CredentialsSignin` with code `"too_many_attempts"`); failed lookups for non-existent emails still count, and a successful login clears failures. `REGISTER` allows up to 10 attempts per hour per client IP in `registerAction`.
+- **Security headers:** `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `Strict-Transport-Security: max-age=63072000; includeSubDomains` on all routes.
+- **Health check:** `GET /api/health` (`force-dynamic`, excluded from auth proxy) calls `checkDatabase()` in `src/shared/db/health.ts` (`SELECT 1`) and returns `{ status: "ok" }` (200) or `{ status: "error" }` (503) with no internal details.
 
 ## 15. AI capture design
 

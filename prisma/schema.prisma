@@ -112,3 +112,12 @@ model AiExtraction {
 
   @@index([userId, createdAt])
 }
+
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  kind      String
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([kind, key, createdAt])
+}

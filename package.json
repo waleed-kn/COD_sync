@@ -5,13 +5,18 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "prisma migrate deploy && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
     "test:integration": "vitest run tests/integration",
+    "test:all": "npm test && npm run test:integration",
     "typecheck": "tsc --noEmit",
     "seed": "tsx --env-file=.env prisma/seed.ts",
-    "check:dashboard": "tsx --env-file=.env scripts/check-dashboard.ts"
+    "check:dashboard": "tsx --env-file=.env scripts/check-dashboard.ts",
+    "check:arch": "tsx scripts/check-architecture.ts",
+    "smoke": "tsx scripts/smoke.ts",
+    "postinstall": "prisma generate"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

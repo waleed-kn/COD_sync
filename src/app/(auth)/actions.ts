@@ -1,8 +1,12 @@
 "use server";
 
-import { AuthError } from "next-auth";
+import { headers } from "next/headers";
+import { AuthError, CredentialsSignin } from "next-auth";
 import {
+  getClientIp,
+  isBlocked,
   loginSchema,
+  recordFailure,
   registerSchema,
   registerUser,
   signIn,
@@ -18,6 +22,15 @@ export async function registerAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
+  const reqHeaders = await headers();
+  const ip = getClientIp(reqHeaders);
+
+  if (await isBlocked("REGISTER", ip)) {
+    return fail("Too many sign-up attempts. Try again later.");
+  }
+
+  await recordFailure("REGISTER", ip);
+
   const raw = {
     name: String(formData.get("name") ?? ""),
     email: String(formData.get("email") ?? ""),
@@ -80,6 +93,12 @@ export async function loginAction(
       redirectTo: "/dashboard",
     });
   } catch (error) {
+    if (
+      error instanceof CredentialsSignin &&
+      error.code === "too_many_attempts"
+    ) {
+      return fail("Too many attempts. Try again in 15 minutes.");
+    }
     if (error instanceof AuthError) {
       return fail("Invalid email or password.");
     }

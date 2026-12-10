@@ -214,7 +214,9 @@ export function CaptureView({
             onExtract={handleExtract}
             onClear={handleClear}
             onReviewOrder={scrollToForm}
-            onOpenCsvImport={() => onOpenCsvImport?.()}
+            onOpenCsvImport={() =>
+              onOpenCsvImport ? onOpenCsvImport() : router.push("/capture?import=1")
+            }
           />
         </div>
 
