@@ -1,8 +1,6 @@
 # CODSync
 
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
-
-> Replace `OWNER/REPO` above with your GitHub username and repository name.
+[![CI/CD](https://github.com/waleed-kn/COD_sync/actions/workflows/ci.yml/badge.svg)](https://github.com/waleed-kn/COD_sync/actions/workflows/ci.yml)
 
 CODSync is a web application for small online sellers in Pakistan to manage Cash-on-Delivery (COD) orders and reconcile courier settlement statements. It helps sellers track order statuses, import orders from CSV, match courier payouts against expected COD amounts, and monitor store metrics from one calm workspace.
 
