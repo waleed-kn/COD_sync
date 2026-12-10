@@ -49,7 +49,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/bcryptjs": "^2.4.6",
+    "@types/bcryptjs": "^3.0.0",
     "@types/node": "^26.6.11",
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19.3.3",
