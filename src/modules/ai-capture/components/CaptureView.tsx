@@ -19,20 +19,30 @@ const EMPTY_DRAFT: ExtractedOrderFields = {
   amountPkr: "",
 };
 
+export interface ExtractOrderPayload {
+  draft: ExtractedOrderFields;
+  missingFields: ExtractedFieldKey[];
+  creditsLeft: number;
+}
+
 export interface CaptureViewProps {
   initialCredits: number;
+  extractOrderAction?: (
+    chatText: string
+  ) => Promise<Result<ExtractOrderPayload>>;
   createOrderAction?: (input: unknown) => Promise<Result<{ id: string }>>;
   onOpenCsvImport?: () => void;
 }
 
 export function CaptureView({
   initialCredits,
+  extractOrderAction,
   createOrderAction,
   onOpenCsvImport,
 }: CaptureViewProps) {
   const router = useRouter();
   const [chatText, setChatText] = React.useState("");
-  const [creditsLeft] = React.useState(initialCredits);
+  const [creditsLeft, setCreditsLeft] = React.useState(initialCredits);
   const [state, setState] = React.useState<CaptureState>("idle");
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
@@ -70,14 +80,52 @@ export function CaptureView({
   const handleExtract = async () => {
     if (!chatText.trim() || creditsLeft <= 0) return;
 
-    setState("error");
-    setErrorMessage(
-      "AI extraction is not connected yet. You can fill the form manually on the right."
-    );
+    if (!extractOrderAction) {
+      setState("error");
+      setErrorMessage(
+        "AI extraction is not connected yet. You can fill the form manually on the right."
+      );
+      setFieldErrors({});
+      setToast(null);
+      if (window.innerWidth < 1024) {
+        scrollToForm();
+      }
+      return;
+    }
+
+    setState("extracting");
+    setErrorMessage(null);
     setFieldErrors({});
     setToast(null);
-    if (window.innerWidth < 1024) {
-      scrollToForm();
+
+    try {
+      const res = await extractOrderAction(chatText);
+
+      if (!res.ok) {
+        setState("error");
+        setErrorMessage(res.error);
+        if (res.error.toLowerCase().includes("exhausted")) {
+          setCreditsLeft(0);
+        }
+        if (window.innerWidth < 1024) {
+          scrollToForm();
+        }
+        return;
+      }
+
+      setDraft(res.data.draft);
+      setMissingFields(res.data.missingFields);
+      setCreditsLeft(res.data.creditsLeft);
+      setState("success");
+
+      if (window.innerWidth < 1024) {
+        scrollToForm();
+      }
+    } catch {
+      setState("error");
+      setErrorMessage(
+        "Could not read this chat. You can try again or fill the form manually."
+      );
     }
   };
 
