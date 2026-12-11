@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bell, ChevronDown, LogOut, Settings } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+} from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import type { AppShellUser } from "./AppShell";
 import { BrandMark } from "./NavIcon";
@@ -113,6 +119,20 @@ export function TopBar({ user, logoutAction }: TopBarProps) {
                 </p>
                 <p className="truncate text-xs text-text-muted">{user.email}</p>
               </div>
+
+              <Link
+                href="/dashboard"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex h-10 items-center gap-2.5 rounded-control px-2.5 text-sm text-text transition-colors hover:bg-bg hover:text-text"
+              >
+                <LayoutDashboard
+                  className="h-[18px] w-[18px] text-text-muted"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <span>Dashboard</span>
+              </Link>
 
               <Link
                 href="/settings"

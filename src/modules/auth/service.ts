@@ -1,11 +1,24 @@
 import bcrypt from "bcryptjs";
-import { ConflictError } from "@/shared/lib/errors";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "@/shared/lib/errors";
 import {
   createUser,
   findUserByEmail,
+  findUserById,
+  findUserPasswordById,
+  updateUserName,
+  updateUserPassword,
   type PublicUser,
+  type UserProfile,
 } from "./repository";
-import type { RegisterInput } from "./schemas";
+import type {
+  ChangePasswordInput,
+  RegisterInput,
+  UpdateProfileInput,
+} from "./schemas";
 
 const BCRYPT_COST = 10;
 
@@ -65,4 +78,43 @@ export async function verifyCredentials(
     name: user.name,
     email: user.email,
   };
+}
+
+export async function getUserProfile(userId: string): Promise<UserProfile> {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new NotFoundError("Account not found.");
+  }
+  return user;
+}
+
+export async function updateUserProfile(
+  userId: string,
+  input: UpdateProfileInput
+): Promise<PublicUser> {
+  const existing = await findUserById(userId);
+  if (!existing) {
+    throw new NotFoundError("Account not found.");
+  }
+  return updateUserName(userId, input.name.trim());
+}
+
+export async function changeUserPassword(
+  userId: string,
+  input: ChangePasswordInput
+): Promise<void> {
+  const user = await findUserPasswordById(userId);
+  if (!user) {
+    throw new NotFoundError("Account not found.");
+  }
+
+  const isValid = await bcrypt.compare(input.currentPassword, user.passwordHash);
+  if (!isValid) {
+    throw new ValidationError("Current password is incorrect.", {
+      currentPassword: ["Current password is incorrect."],
+    });
+  }
+
+  const newHash = await bcrypt.hash(input.newPassword, BCRYPT_COST);
+  await updateUserPassword(userId, newHash);
 }

@@ -7,6 +7,7 @@ export interface InputProps
   hint?: string;
   error?: string;
   leftIcon?: React.ReactNode;
+  rightElement?: React.ReactNode;
   wrapperClassName?: string;
 }
 
@@ -19,6 +20,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       error,
       required,
       leftIcon,
+      rightElement,
       className,
       wrapperClassName,
       ...props
@@ -66,6 +68,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               "h-11 sm:h-10 w-full rounded-control border bg-surface px-3 text-sm text-text placeholder:text-text-faint transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted",
               leftIcon && "pl-9",
+              rightElement && "pr-10",
               error
                 ? "border-danger focus:border-danger"
                 : "border-border focus:border-primary",
@@ -73,6 +76,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             )}
             {...props}
           />
+          {rightElement && (
+            <span className="absolute inset-y-0 right-3 flex items-center">
+              {rightElement}
+            </span>
+          )}
         </div>
 
         {error ? (

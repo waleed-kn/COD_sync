@@ -1,13 +1,23 @@
-import { requireUser } from "@/modules/auth";
+import { logoutAction } from "@/app/(auth)/actions";
+import { getUserProfile, requireUser } from "@/modules/auth";
+import { SettingsView } from "@/modules/settings";
+import { formatPkFullDate } from "@/shared/lib/format";
+import { changePasswordAction, updateProfileAction } from "./actions";
 
 export default async function SettingsPage() {
-  await requireUser();
+  const sessionUser = await requireUser();
+  const profile = await getUserProfile(sessionUser.id);
 
   return (
-    <section>
-      <h1 className="text-2xl font-semibold tracking-tight text-text">
-        Settings
-      </h1>
-    </section>
+    <SettingsView
+      profile={{
+        name: profile.name,
+        email: profile.email,
+        joinedLabel: formatPkFullDate(profile.createdAt),
+      }}
+      updateProfileAction={updateProfileAction}
+      changePasswordAction={changePasswordAction}
+      logoutAction={logoutAction}
+    />
   );
 }

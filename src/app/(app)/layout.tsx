@@ -1,6 +1,6 @@
 import * as React from "react";
 import { logoutAction } from "@/app/(auth)/actions";
-import { requireUser } from "@/modules/auth";
+import { getUserProfile, requireUser } from "@/modules/auth";
 import { AppShell } from "@/shared/components/layout";
 
 function getInitials(name: string, email: string): string {
@@ -19,15 +19,18 @@ export default async function AppLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await requireUser();
+  const sessionUser = await requireUser();
+  const profile = await getUserProfile(sessionUser.id).catch(() => null);
+  const displayName = profile?.name || sessionUser.name || sessionUser.email;
+  const email = profile?.email || sessionUser.email;
 
   return (
     <AppShell
       user={{
-        id: user.id,
-        name: user.name || user.email,
-        email: user.email,
-        initials: getInitials(user.name, user.email),
+        id: sessionUser.id,
+        name: displayName,
+        email,
+        initials: getInitials(displayName, email),
       }}
       logoutAction={logoutAction}
     >

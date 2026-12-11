@@ -6,6 +6,10 @@ export interface PublicUser {
   email: string;
 }
 
+export interface UserProfile extends PublicUser {
+  createdAt: Date;
+}
+
 export interface UserWithPassword extends PublicUser {
   passwordHash: string;
 }
@@ -42,6 +46,55 @@ export async function createUser(data: CreateUserData): Promise<PublicUser> {
       name: true,
       email: true,
     },
+  });
+}
+
+export async function findUserById(id: string): Promise<UserProfile | null> {
+  return prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+    },
+  });
+}
+
+export async function findUserPasswordById(
+  id: string
+): Promise<{ id: string; passwordHash: string } | null> {
+  return prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      passwordHash: true,
+    },
+  });
+}
+
+export async function updateUserName(
+  id: string,
+  name: string
+): Promise<PublicUser> {
+  return prisma.user.update({
+    where: { id },
+    data: { name },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  });
+}
+
+export async function updateUserPassword(
+  id: string,
+  passwordHash: string
+): Promise<void> {
+  await prisma.user.update({
+    where: { id },
+    data: { passwordHash },
   });
 }
 
