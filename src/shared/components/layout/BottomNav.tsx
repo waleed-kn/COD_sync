@@ -21,6 +21,14 @@ export interface BottomNavProps {
 export function BottomNav({ logoutAction }: BottomNavProps) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const [isLoggingOut, startLogout] = React.useTransition();
+
+  const handleLogout = () => {
+    if (!logoutAction || isLoggingOut) return;
+    startLogout(async () => {
+      await logoutAction();
+    });
+  };
 
   const barItems = PRIMARY_NAV_ITEMS.filter((item) =>
     (MOBILE_BAR_NAV_IDS as readonly string[]).includes(item.id)
@@ -138,20 +146,19 @@ export function BottomNav({ logoutAction }: BottomNavProps) {
           </li>
 
           <li className="pt-2 mt-2 border-t border-border">
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                onClick={() => setMoreOpen(false)}
-                className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left text-sm font-medium text-danger transition-colors hover:bg-danger-soft cursor-pointer"
-              >
-                <LogOut
-                  className="h-[18px] w-[18px] shrink-0"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                <span>Log out</span>
-              </button>
-            </form>
+            <button
+              type="button"
+              disabled={isLoggingOut}
+              onClick={handleLogout}
+              className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-60 cursor-pointer"
+            >
+              <LogOut
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+            </button>
           </li>
         </ul>
       </Modal>

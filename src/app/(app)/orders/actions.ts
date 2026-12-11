@@ -14,28 +14,14 @@ import {
   type ImportOrdersResult,
   type OrderStatusValue,
 } from "@/modules/orders";
-import { AppError } from "@/shared/lib/errors";
+import { handleActionError } from "@/shared/lib/action-error";
 import { fail, ok, type Result } from "@/shared/lib/result";
 import { zodFieldErrors } from "@/shared/lib/zod";
 
 const MAX_CSV_BYTES = 2 * 1024 * 1024; // 2 MB
 const VALIDATION_ERROR_MESSAGE = "Please fix the highlighted fields.";
-const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 
 export type ImportOrdersActionState = Result<ImportOrdersResult> | null;
-
-function handleActionError(action: string, error: unknown): Result<never> {
-  if (error instanceof AppError) {
-    return fail(error.message, error.fieldErrors);
-  }
-
-  console.error("[orders/actions]", {
-    action,
-    errorName: error instanceof Error ? error.name : "UnknownError",
-  });
-
-  return fail(GENERIC_ERROR_MESSAGE);
-}
 
 export async function createOrderAction(
   input: unknown
@@ -50,9 +36,10 @@ export async function createOrderAction(
   try {
     const order = await createOrder(user.id, parsed.data);
     revalidatePath("/orders");
+    revalidatePath("/dashboard");
     return ok({ id: order.id });
   } catch (error) {
-    return handleActionError("createOrderAction", error);
+    return handleActionError("orders/actions", "createOrderAction", error);
   }
 }
 
@@ -75,9 +62,10 @@ export async function updateOrderAction(
     const order = await updateOrder(user.id, id, parsed.data);
     revalidatePath("/orders");
     revalidatePath(`/orders/${id}`);
+    revalidatePath("/dashboard");
     return ok({ id: order.id });
   } catch (error) {
-    return handleActionError("updateOrderAction", error);
+    return handleActionError("orders/actions", "updateOrderAction", error);
   }
 }
 
@@ -93,9 +81,10 @@ export async function deleteOrderAction(
   try {
     await deleteOrder(user.id, id);
     revalidatePath("/orders");
+    revalidatePath("/dashboard");
     return ok({ id });
   } catch (error) {
-    return handleActionError("deleteOrderAction", error);
+    return handleActionError("orders/actions", "deleteOrderAction", error);
   }
 }
 
@@ -118,9 +107,10 @@ export async function changeStatusAction(
     const nextStatus = await changeStatus(user.id, id, parsed.data);
     revalidatePath("/orders");
     revalidatePath(`/orders/${id}`);
+    revalidatePath("/dashboard");
     return ok({ status: nextStatus });
   } catch (error) {
-    return handleActionError("changeStatusAction", error);
+    return handleActionError("orders/actions", "changeStatusAction", error);
   }
 }
 
@@ -147,8 +137,9 @@ export async function importOrdersAction(
     const csvText = await file.text();
     const result = await importOrdersCsv(user.id, csvText);
     revalidatePath("/orders");
+    revalidatePath("/dashboard");
     return ok(result);
   } catch (error) {
-    return handleActionError("importOrdersAction", error);
+    return handleActionError("orders/actions", "importOrdersAction", error);
   }
 }

@@ -42,3 +42,6 @@ export type { ToastProps, ToastVariant } from "./Toast";
 
 export { Pagination } from "./Pagination";
 export type { PaginationProps } from "./Pagination";
+
+export { RouteErrorFallback } from "./RouteErrorFallback";
+export type { RouteErrorFallbackProps } from "./RouteErrorFallback";

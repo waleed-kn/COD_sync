@@ -37,7 +37,6 @@ export type {
 
 export {
   RecentReconciliationsSection,
-  ReconcileResultsView,
   ReconcileSkeleton,
   ReconcileUploadAndMap,
   ReconcileView,

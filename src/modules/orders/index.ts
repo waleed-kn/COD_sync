@@ -50,6 +50,8 @@ export {
   ActiveFilterChips,
   DeleteOrderModal,
   ImportOrdersModal,
+  OrderDetailView,
+  OrderForm,
   OrderRowActions,
   OrdersFilterButton,
   OrdersMobileList,

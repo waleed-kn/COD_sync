@@ -1,5 +1,7 @@
 export { DeleteOrderModal } from "./DeleteOrderModal";
 export { ImportOrdersModal } from "./ImportOrdersModal";
+export { OrderDetailView } from "./OrderDetailView";
+export { OrderForm } from "./OrderForm";
 export { OrderRowActions } from "./OrderRowActions";
 export { ActiveFilterChips, OrdersFilterButton } from "./OrdersFilters";
 export { OrdersMobileList } from "./OrdersMobileList";

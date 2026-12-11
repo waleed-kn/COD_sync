@@ -24,6 +24,7 @@ import {
   type OrderStatus,
 } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
+import { formatPkr } from "@/shared/lib/format";
 import type { Result } from "@/shared/lib/result";
 import type { RowStatus } from "../types";
 import { RECONCILE_STEPS } from "./ui-types";
@@ -96,10 +97,6 @@ const ROW_STATUS_BADGE: Record<
     className: "bg-status-shipped-bg text-status-shipped-text",
   },
 };
-
-function formatPkr(amount: number): string {
-  return `PKR ${amount.toLocaleString("en-PK")}`;
-}
 
 function RowStatusPill({ status }: { status: RowStatus }) {
   const cfg = ROW_STATUS_BADGE[status];
@@ -207,6 +204,17 @@ export function SettlementResultView({
       return;
     }
 
+    const skippedParts: string[] = [];
+    if (res.data.alreadyPaid > 0) {
+      skippedParts.push(`${res.data.alreadyPaid} already paid`);
+    }
+    if (res.data.returned > 0) {
+      skippedParts.push(`${res.data.returned} returned skipped`);
+    }
+    if (res.data.missing > 0) {
+      skippedParts.push(`${res.data.missing} deleted skipped`);
+    }
+
     setToast({
       variant: res.data.updated > 0 ? "success" : "info",
       title:
@@ -214,9 +222,7 @@ export function SettlementResultView({
           ? `${res.data.updated} ${res.data.updated === 1 ? "order" : "orders"} marked as Paid`
           : "No eligible orders to update",
       description:
-        res.data.alreadyPaid > 0
-          ? `${res.data.alreadyPaid} already paid${res.data.returned > 0 ? ` · ${res.data.returned} returned skipped` : ""}.`
-          : undefined,
+        skippedParts.length > 0 ? `${skippedParts.join(" · ")}.` : undefined,
     });
 
     router.refresh();

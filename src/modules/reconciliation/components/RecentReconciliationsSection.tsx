@@ -6,14 +6,11 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { Card } from "@/shared/components/ui";
+import { formatPkr } from "@/shared/lib/format";
 import type { RecentReconciliationItem } from "./ui-types";
 
 export interface RecentReconciliationsSectionProps {
   items: RecentReconciliationItem[];
-}
-
-function formatPkr(amount: number): string {
-  return `PKR ${amount.toLocaleString("en-PK")}`;
 }
 
 export function RecentReconciliationsSection({

@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
   CheckCircle2,
   ClipboardCheck,
   Sparkles,
@@ -33,14 +34,22 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
       {/* Left column: centered auth card (max 420px) */}
       <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10 sm:px-6">
         <div className="w-full max-w-[420px] space-y-6">
-          <div className="flex justify-center">
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-control px-2 -ml-2 text-xs font-medium text-text-muted transition-colors hover:bg-surface hover:text-text"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>Back to Home</span>
+            </Link>
+
             <Link
               href="/"
               aria-label="CODSync Home"
-              className="inline-flex items-center gap-2.5 text-text hover:text-text"
+              className="inline-flex items-center gap-2 text-text hover:text-text"
             >
               <BrandMark variant="light" />
-              <span className="font-wordmark text-xl font-semibold tracking-tight text-text">
+              <span className="font-wordmark text-lg font-semibold tracking-tight text-text">
                 CODSync
               </span>
             </Link>

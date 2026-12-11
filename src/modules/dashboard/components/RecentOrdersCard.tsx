@@ -1,19 +1,16 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card, StatusBadge } from "@/shared/components/ui";
+import { formatPkr } from "@/shared/lib/format";
 import type { RecentOrderItem } from "./ui-types";
 
 export interface RecentOrdersCardProps {
   orders: RecentOrderItem[];
 }
 
-function formatPkr(amount: number): string {
-  return `PKR ${amount.toLocaleString("en-PK")}`;
-}
-
 export function RecentOrdersCard({ orders }: RecentOrdersCardProps) {
   return (
-    <Card className="flex h-full flex-col" padded={false}>
+    <Card className="flex flex-col" padded={false}>
       <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-3">
         <h2 className="text-base font-semibold text-text">Recent Orders</h2>
         <Link

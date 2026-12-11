@@ -9,40 +9,6 @@ export const RECONCILE_STEPS: StepItem[] = [
   { id: "review", label: "Process & Review" },
 ];
 
-export type ReconciliationRowStatus =
-  | "MATCHED"
-  | "UNMATCHED"
-  | "AMOUNT_MISMATCH"
-  | "DUPLICATE";
-
-export interface ReconciliationRowItem {
-  id: string;
-  rowNumber: number;
-  trackingNumber: string;
-  settlementAmountPkr: number;
-  orderAmountPkr: number | null;
-  customerName: string | null;
-  orderNo: string | null;
-  status: ReconciliationRowStatus;
-}
-
-export interface ReconciliationSummary {
-  totalRows: number;
-  matchedCount: number;
-  matchedPkr: number;
-  unmatchedCount: number;
-  unmatchedPkr: number;
-  mismatchCount: number;
-  mismatchPkr: number;
-  duplicateCount: number;
-}
-
-export interface ReconciliationResultData {
-  fileName: string;
-  summary: ReconciliationSummary;
-  rows: ReconciliationRowItem[];
-}
-
 export interface RecentReconciliationItem {
   id: string;
   fileName: string;

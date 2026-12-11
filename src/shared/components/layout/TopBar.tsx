@@ -14,7 +14,15 @@ export interface TopBarProps {
 
 export function TopBar({ user, logoutAction }: TopBarProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [isLoggingOut, startLogout] = React.useTransition();
   const menuRef = React.useRef<HTMLDivElement>(null);
+
+  const handleLogout = () => {
+    if (!logoutAction || isLoggingOut) return;
+    startLogout(async () => {
+      await logoutAction();
+    });
+  };
 
   React.useEffect(() => {
     if (!menuOpen) return;
@@ -120,21 +128,20 @@ export function TopBar({ user, logoutAction }: TopBarProps) {
                 <span>Settings</span>
               </Link>
 
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  role="menuitem"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm text-danger transition-colors hover:bg-danger-soft cursor-pointer"
-                >
-                  <LogOut
-                    className="h-[18px] w-[18px]"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
-                  <span>Log out</span>
-                </button>
-              </form>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={isLoggingOut}
+                onClick={handleLogout}
+                className="flex h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-sm text-danger transition-colors hover:bg-danger-soft disabled:opacity-60 cursor-pointer"
+              >
+                <LogOut
+                  className="h-[18px] w-[18px]"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+              </button>
             </div>
           )}
         </div>

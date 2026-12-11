@@ -10,11 +10,10 @@ import {
   type PaidPreviewResult,
   type SkippedRow,
 } from "@/modules/reconciliation";
-import { AppError } from "@/shared/lib/errors";
+import { handleActionError } from "@/shared/lib/action-error";
 import { fail, ok, type Result } from "@/shared/lib/result";
 
 const MAX_CSV_BYTES = 2 * 1024 * 1024; // 2 MB
-const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 
 export interface ProcessSettlementActionData {
   settlementId: string;
@@ -24,19 +23,6 @@ export interface ProcessSettlementActionData {
 
 export type ProcessSettlementActionState =
   Result<ProcessSettlementActionData> | null;
-
-function handleActionError(action: string, error: unknown): Result<never> {
-  if (error instanceof AppError) {
-    return fail(error.message, error.fieldErrors);
-  }
-
-  console.error("[reconcile/actions]", {
-    action,
-    errorName: error instanceof Error ? error.name : "UnknownError",
-  });
-
-  return fail(GENERIC_ERROR_MESSAGE);
-}
 
 export async function processSettlementAction(
   _prevState: ProcessSettlementActionState,
@@ -82,7 +68,7 @@ export async function processSettlementAction(
       totalRows: result.totalRows,
     });
   } catch (error) {
-    return handleActionError("processSettlementAction", error);
+    return handleActionError("reconcile/actions", "processSettlementAction", error);
   }
 }
 
@@ -99,7 +85,7 @@ export async function previewPaidAction(
     const preview = await previewPaid(user.id, settlementId);
     return ok(preview);
   } catch (error) {
-    return handleActionError("previewPaidAction", error);
+    return handleActionError("reconcile/actions", "previewPaidAction", error);
   }
 }
 
@@ -119,6 +105,6 @@ export async function applyPaidAction(
     revalidatePath("/dashboard");
     return ok(result);
   } catch (error) {
-    return handleActionError("applyPaidAction", error);
+    return handleActionError("reconcile/actions", "applyPaidAction", error);
   }
 }

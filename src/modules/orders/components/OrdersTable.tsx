@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { StatusBadge } from "@/shared/components/ui";
 import type { OrderStatusValue } from "../schemas";
 import { OrderRowActions } from "./OrderRowActions";
@@ -96,7 +97,12 @@ export function OrdersTable({
                   />
                 </td>
                 <td className="tnum whitespace-nowrap py-3.5 px-3 text-xs font-medium text-text-muted">
-                  {order.orderNo}
+                  <Link
+                    href={`/orders/${order.id}`}
+                    className="font-medium text-primary hover:text-primary-hover hover:underline"
+                  >
+                    {order.orderNo}
+                  </Link>
                 </td>
                 <td className="whitespace-nowrap py-3.5 px-3 text-sm font-medium text-text">
                   {order.customerName}
