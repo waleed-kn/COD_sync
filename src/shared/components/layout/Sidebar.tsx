@@ -84,7 +84,7 @@ export function Sidebar() {
   return (
     <aside
       aria-label="Sidebar navigation"
-      className="hidden sm:flex sm:w-[72px] lg:w-[240px] sticky top-0 h-dvh shrink-0 flex-col bg-sidebar text-sidebar-text"
+      className="hidden sm:flex sm:w-[72px] lg:w-[240px] fixed inset-y-0 left-0 z-40 flex-col bg-sidebar text-sidebar-text"
     >
       {/* Brand header */}
       <div className="flex h-16 items-center justify-center px-3 lg:justify-start lg:px-5">

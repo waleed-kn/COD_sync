@@ -34,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={cn(inter.variable, fraunces.variable)}>
-      <body className="min-h-dvh bg-bg font-sans text-text antialiased overflow-x-hidden">
+      <body className="min-h-dvh bg-bg font-sans text-text antialiased overflow-x-clip">
         {children}
       </body>
     </html>
