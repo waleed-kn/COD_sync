@@ -41,6 +41,7 @@ export function DashboardHeader({
               <Link
                 key={option.key}
                 href={`/dashboard?range=${option.key}`}
+                prefetch={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-[36px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors",

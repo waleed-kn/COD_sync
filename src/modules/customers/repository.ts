@@ -1,3 +1,4 @@
+import type { OrderStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db/prisma";
 
 export interface UpsertCustomerInput {
@@ -11,6 +12,24 @@ export interface CustomerRecord {
   name: string;
   phone: string;
   createdAt: Date;
+}
+
+export interface CustomerWithOrdersRecord {
+  id: string;
+  name: string;
+  phone: string;
+  createdAt: Date;
+  orders: Array<{
+    status: OrderStatus;
+    totalAmount: number;
+    createdAt: Date;
+  }>;
+}
+
+export interface ListCustomersRepositoryQuery {
+  q?: string;
+  page: number;
+  pageSize: number;
 }
 
 const CHUNK_SIZE = 500;
@@ -97,4 +116,62 @@ export async function findCustomerByPhone(
       },
     },
   });
+}
+
+export async function listCustomersWithOrders(
+  userId: string,
+  query: ListCustomersRepositoryQuery
+): Promise<{ items: CustomerWithOrdersRecord[]; total: number }> {
+  const trimmedQ = query.q?.trim();
+  const digitsOnly = trimmedQ ? trimmedQ.replace(/\D/g, "") : "";
+  const normalizedPrefix =
+    digitsOnly.startsWith("0") && digitsOnly.length >= 2
+      ? `92${digitsOnly.slice(1)}`
+      : null;
+
+  const orFilters: Prisma.CustomerWhereInput[] = [];
+  if (trimmedQ) {
+    orFilters.push({ name: { contains: trimmedQ, mode: "insensitive" } });
+    orFilters.push({ phone: { contains: trimmedQ, mode: "insensitive" } });
+    if (digitsOnly && digitsOnly !== trimmedQ) {
+      orFilters.push({ phone: { contains: digitsOnly } });
+    }
+    if (normalizedPrefix) {
+      orFilters.push({ phone: { contains: normalizedPrefix } });
+    }
+  }
+
+  const where: Prisma.CustomerWhereInput = {
+    userId,
+    ...(orFilters.length > 0 ? { OR: orFilters } : {}),
+  };
+
+  const skip = (query.page - 1) * query.pageSize;
+
+  const [total, items] = await Promise.all([
+    prisma.customer.count({ where }),
+    prisma.customer.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: query.pageSize,
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        createdAt: true,
+        orders: {
+          where: { userId },
+          orderBy: { createdAt: "desc" },
+          select: {
+            status: true,
+            totalAmount: true,
+            createdAt: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  return { items, total };
 }
